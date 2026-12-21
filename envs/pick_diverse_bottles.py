@@ -5,7 +5,6 @@ from copy import deepcopy
 
 
 class pick_diverse_bottles(Base_Task):
-
     def setup_demo(self, **kwags):
         super()._init_task_env_(**kwags)
 
@@ -47,23 +46,19 @@ class pick_diverse_bottles(Base_Task):
         self.right_target_pose = [0.06, -0.105, 1, 0, 1, 0, 0]
 
     def play_once(self):
-        # Determine which arm to use for each bottle based on their x-coordinate position
         bottle1_arm_tag = ArmTag("left")
         bottle2_arm_tag = ArmTag("right")
 
-        # Grasp both bottles simultaneously with their respective arms
         self.move(
             self.grasp_actor(self.bottle1, arm_tag=bottle1_arm_tag, pre_grasp_dis=0.08),
             self.grasp_actor(self.bottle2, arm_tag=bottle2_arm_tag, pre_grasp_dis=0.08),
         )
 
-        # Lift both bottles up simultaneously
         self.move(
             self.move_by_displacement(arm_tag=bottle1_arm_tag, z=0.1),
             self.move_by_displacement(arm_tag=bottle2_arm_tag, z=0.1),
         )
 
-        # Place both bottles to their target positions simultaneously
         self.move(
             self.place_actor(
                 self.bottle1,

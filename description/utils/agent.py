@@ -9,7 +9,6 @@ from azure.core.credentials import AzureKeyCredential
 endpoint = "https://d-robotics.openai.azure.com/openai/deployments/gpt-4o"
 model_name = "gpt-4o"
 
-# Get API key from environment variable
 api_key = os.environ.get("AZURE_API_KEY")
 if not api_key:
     raise ValueError("AZURE_API_KEY environment variable is required but not set")

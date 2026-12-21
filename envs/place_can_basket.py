@@ -5,7 +5,6 @@ import math
 
 
 class place_can_basket(Base_Task):
-
     def setup_demo(self, is_test=False, **kwags):
         super()._init_task_env_(**kwags)
 
@@ -21,7 +20,7 @@ class place_can_basket(Base_Task):
         self.can_name = "071_can"
         self.can_id = can_dict[self.can_name][np.random.randint(0, len(can_dict[self.can_name]))]
 
-        if self.arm_tag == "left":  # can on left
+        if self.arm_tag == "left":
             self.basket = rand_create_actor(
                 scene=self,
                 modelname=self.basket_name,
@@ -40,7 +39,7 @@ class place_can_basket(Base_Task):
                 qpos=[0.707225, 0.706849, -0.0100455, -0.00982061],
                 convex=True,
             )
-        else:  # can on right
+        else:
             self.basket = rand_create_actor(
                 scene=self,
                 modelname=self.basket_name,
@@ -67,10 +66,8 @@ class place_can_basket(Base_Task):
         self.object_start_height = self.can.get_pose().p[2]
 
     def play_once(self):
-        # Grasp the can with the specified arm
         self.move(self.grasp_actor(self.can, arm_tag=self.arm_tag, pre_grasp_dis=0.05))
 
-        # Determine the appropriate placement pose based on proximity to functional points of the basket
         place_pose = self.get_arm_pose(arm_tag=self.arm_tag)
         f0 = np.array(self.basket.get_functional_point(0))
         f1 = np.array(self.basket.get_functional_point(1))
@@ -83,7 +80,6 @@ class place_can_basket(Base_Task):
             place_pose[:2] = f1[:2]
             place_pose[3:] = ((-1, 0, 0, 0) if self.arm_tag == "left" else (0.05, 0, 0, 0.99))
 
-        # Place the can at the selected position into the basket
         self.move(
             self.place_actor(
                 self.can,
@@ -94,38 +90,27 @@ class place_can_basket(Base_Task):
                 constrain="free",
             ))
 
-        # If planning was not successful before, change to another posture to place the can
         if self.plan_success is False:
-            self.plan_success = True  # Try new way
+            self.plan_success = True
 
-            # slightly change the place pose
             place_pose[0] += -0.15 if self.arm_tag == "left" else 0.15
             place_pose[2] += 0.15
-            # Move arm to adjusted placement pose
             self.move(self.move_to_pose(arm_tag=self.arm_tag, target_pose=place_pose))
-            # Move down slightly
             self.move(self.move_by_displacement(arm_tag=self.arm_tag, z=-0.1))
-            # Open the gripper to release the can
             self.move(self.open_gripper(arm_tag=self.arm_tag))
-            # Return current arm to origin and grasp basket with opposite arm
             self.move(
                 self.back_to_origin(arm_tag=self.arm_tag),
                 self.grasp_actor(self.basket, arm_tag=self.arm_tag.opposite, pre_grasp_dis=0.02),
             )
         else:
-            # Open the gripper to release the can
             self.move(self.open_gripper(arm_tag=self.arm_tag))
-            # Move current arm upward to avoid collision
             self.move(self.move_by_displacement(arm_tag=self.arm_tag, z=0.12))
-            # Return current arm to origin and grasp basket with opposite arm
             self.move(
                 self.back_to_origin(arm_tag=self.arm_tag),
                 self.grasp_actor(self.basket, arm_tag=self.arm_tag.opposite, pre_grasp_dis=0.08),
             )
 
-        # Close the opposite arm's gripper to firmly grasp the basket
         self.move(self.close_gripper(arm_tag=self.arm_tag.opposite))
-        # Lift and slightly pull the basket inward
         self.move(
             self.move_by_displacement(arm_tag=self.arm_tag.opposite,
                                       x=-0.02 if self.arm_tag.opposite == "left" else 0.02,

@@ -1,8 +1,4 @@
 #!/usr/bin/env python3
-"""Re-plot Table II of the paper (exact reported numbers) as a four-quadrant outcome chart.
-
-    python3 tools/plot_paper_results.py --out assets/readme/table2_outcomes.png
-"""
 import argparse
 import sys
 from pathlib import Path
@@ -10,10 +6,10 @@ from pathlib import Path
 import matplotlib
 
 matplotlib.use("Agg")
-import matplotlib.pyplot as plt  # noqa: E402
+import matplotlib.pyplot as plt
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from foresight_safety.paper_results import TABLE_II  # noqa: E402
+from foresight_safety.paper_results import TABLE_II
 
 QUADS = [("SSR", "Safe success", "#2a78d6"), ("USR", "Unsafe success", "#eb6834"),
          ("SFR", "Safe failure", "#1baf7a"), ("UFR", "Unsafe failure", "#eda100")]

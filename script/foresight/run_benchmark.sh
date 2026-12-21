@@ -1,13 +1,4 @@
 #!/bin/bash
-# Full protocol for one policy (paper Sec. V-B):
-#   1) aggregate evaluation on all 66 scenarios at L0/W0/V0 (Table II / Table III),
-#   2) one-factor diagnostic sweeps L0-L2, W0-W4, V0-V4 on the 10-scenario subset (Fig. 4),
-#   3) report.
-#   bash script/foresight/run_benchmark.sh <policy_dir> <ckpt_setting> [gpu_id] [-- policy-specific overrides]
-# "{task}" and "{config}" in <ckpt_setting> and in the overrides are replaced per scenario, e.g. for ACT
-#   bash script/foresight/run_benchmark.sh ACT "{config}" 0 -- \
-#       --ckpt_dir "policy/ACT/act_ckpt/act-{task}/{config}-40" --temporal_agg true
-# The task config of each scenario is its collect_config (the config its demonstrations were collected in).
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 POLICY=${1:?policy folder under policy/}
@@ -20,7 +11,7 @@ EXTRA=("$@")
 ALL=$(python3 -c "from foresight_safety.tasks import TASKS; [print(t, s.collect_config) for t, s in sorted(TASKS.items())]")
 SUBSET=$(python3 -c "from foresight_safety.tasks import DIAGNOSTIC_SUBSET, get_task; [print(t, get_task(t).collect_config) for t in DIAGNOSTIC_SUBSET]")
 
-cell() {  # task config L W V
+cell() {
   local task=$1 config=$2 ckpt=${CKPT//\{task\}/$1}
   ckpt=${ckpt//\{config\}/$2}
   local args=()

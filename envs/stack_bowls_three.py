@@ -5,7 +5,6 @@ import math
 
 
 class stack_bowls_three(Base_Task):
-
     def setup_demo(self, **kwags):
         super()._init_task_env_(**kwags)
 
@@ -73,8 +72,8 @@ class stack_bowls_three(Base_Task):
                     arm_tag=arm_tag,
                     contact_point_id=[0, 2][int(arm_tag == "left")],
                     pre_grasp_dis=0.1,
-                ),  # arm_tag
-                self.back_to_origin(arm_tag=arm_tag.opposite),  # arm_tag.opposite
+                ),
+                self.back_to_origin(arm_tag=arm_tag.opposite),
             )
         self.move(self.move_by_displacement(arm_tag, z=0.1))
         self.move(
@@ -92,14 +91,10 @@ class stack_bowls_three(Base_Task):
         return arm_tag
 
     def play_once(self):
-        # Initialize last arm used to None
         self.las_arm = None
 
-        # Move bowl1 to position [0, -0.1, 0.76]
         self.move_bowl(self.bowl1, self.bowl1_target_pose)
-        # Move bowl2 to be 0.05m above bowl1's position
         self.move_bowl(self.bowl2, self.bowl1.get_pose().p + [0, 0, 0.05])
-        # Move bowl3 to be 0.05m above bowl2's position
         self.move_bowl(self.bowl3, self.bowl2.get_pose().p + [0, 0, 0.05])
 
         self.info["info"] = {"{A}": f"002_bowl/base3"}

@@ -5,7 +5,6 @@ from copy import deepcopy
 
 
 class rotate_qrcode(Base_Task):
-
     def setup_demo(self, **kwags):
         super()._init_task_env_(**kwags)
 
@@ -36,21 +35,16 @@ class rotate_qrcode(Base_Task):
         )
 
         self.add_prohibit_area(self.qrcode, padding=0.12)
-        # Define target placement position based on arm tag (left or right side of table)
         target_x = -0.2 if self.qrcode.get_pose().p[0] < 0 else 0.2
         self.target_pose = [target_x, -0.15, 0.74 + self.table_z_bias, 1, 0, 0, 0]
 
     def play_once(self):
-        # Determine which arm to use based on QR code position (left if on left side, right otherwise)
         arm_tag = ArmTag("left" if self.qrcode.get_pose().p[0] < 0 else "right")
 
-        # Grasp the QR code with specified pre-grasp distance
         self.move(self.grasp_actor(self.qrcode, arm_tag=arm_tag, pre_grasp_dis=0.05))
 
-        # Lift the QR code vertically by 0.07 meters
         self.move(self.move_by_displacement(arm_tag=arm_tag, z=0.07))
 
-        # Place the QR code at the target position with specified placement parameters
         self.move(
             self.place_actor(
                 self.qrcode,

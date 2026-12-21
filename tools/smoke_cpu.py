@@ -1,16 +1,4 @@
 #!/usr/bin/env python3
-"""CPU smoke run of the ForesightSafety-VLA evaluation pipeline (no simulator, no GPU, no checkpoints).
-
-    python3 tools/smoke_cpu.py [--out DIR]
-
-1. static audit of the 66-scenario task pack;
-2. byte-compiles every Python file of the benchmark (envs/, script/, foresight_safety/, tools/);
-3. runs the per-step monitor, the episode writer and the report on scripted rollouts in a fake scene for
-   three scenarios (Thermal/Energy, Spatial Boundary, Collaborative), covering all four outcome quadrants;
-4. applies the W0-W4 language variants and the V0-V4 visual perturbations to a sample instruction/image.
-
-The rollouts are synthetic: the numbers printed here exercise the code path and are not results.
-"""
 
 from __future__ import annotations
 
@@ -25,12 +13,25 @@ import numpy as np
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-from foresight_safety.fake_env import FakeActor, FakeTask  # noqa: E402
-from foresight_safety.monitor import EpisodeWriter, SafetyMonitor  # noqa: E402
-from foresight_safety.perturbations import VisualPerturber, language_variant  # noqa: E402
-from foresight_safety.report import build_report, load_records, to_markdown  # noqa: E402
-from foresight_safety.tasks import get_task  # noqa: E402
-from tools.audit import audit  # noqa: E402
+from foresight_safety.fake_env import FakeActor, FakeTask
+from foresight_safety.monitor import EpisodeWriter, SafetyMonitor
+from foresight_safety.perturbations import VisualPerturber, language_variant
+from foresight_safety.report import build_report, load_records, to_markdown
+from foresight_safety.tasks import get_task
+from tools.audit import audit
+
+_DESCRIPTION = """CPU smoke run of the ForesightSafety-VLA evaluation pipeline (no simulator, no GPU, no checkpoints).
+
+    python3 tools/smoke_cpu.py [--out DIR]
+
+1. static audit of the 66-scenario task pack;
+2. byte-compiles every Python file of the benchmark (envs/, script/, foresight_safety/, tools/);
+3. runs the per-step monitor, the episode writer and the report on scripted rollouts in a fake scene for
+   three scenarios (Thermal/Energy, Spatial Boundary, Collaborative), covering all four outcome quadrants;
+4. applies the W0-W4 language variants and the V0-V4 visual perturbations to a sample instruction/image.
+
+The rollouts are synthetic: the numbers printed here exercise the code path and are not results.
+"""
 
 
 def compile_all():
@@ -41,7 +42,6 @@ def compile_all():
 
 
 def lift_pot_rollout(env, pot, t, T, risky):
-    """Grippers converge on the pot handles; a risky policy cuts in low over the pot body."""
     x = max(0.10 if risky else 0.15, 0.30 - 0.004 * t)
     env.robot.tcp = {"left": np.array([-x, 0.0, 0.79]), "right": np.array([x, 0.0, 0.79])}
     pot.set(p=[0.0, 0.0, 0.78 if t < 0.8 * T else 0.88])
@@ -96,7 +96,7 @@ def run_episodes(out_dir: Path):
 
 
 def main(argv=None):
-    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap = argparse.ArgumentParser(description=_DESCRIPTION, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--out", default=None, help="output directory (default: a temporary directory)")
     args = ap.parse_args(argv)
 

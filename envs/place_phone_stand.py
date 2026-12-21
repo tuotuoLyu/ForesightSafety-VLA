@@ -5,7 +5,6 @@ from copy import deepcopy
 
 
 class place_phone_stand(Base_Task):
-
     def setup_demo(self, is_test=False, **kwargs):
         super()._init_task_env_(**kwargs)
 
@@ -69,16 +68,12 @@ class place_phone_stand(Base_Task):
         self.add_prohibit_area(self.stand, padding=0.15)
 
     def play_once(self):
-        # Determine which arm to use based on phone's position (left if phone is on left side, else right)
         arm_tag = ArmTag("left" if self.phone.get_pose().p[0] < 0 else "right")
 
-        # Grasp the phone with specified arm
         self.move(self.grasp_actor(self.phone, arm_tag=arm_tag, pre_grasp_dis=0.08))
 
-        # Get stand's functional point as target for placement
         stand_func_pose = self.stand.get_functional_point(0)
 
-        # Place the phone onto the stand's functional point with alignment constraint
         self.move(
             self.place_actor(
                 self.phone,

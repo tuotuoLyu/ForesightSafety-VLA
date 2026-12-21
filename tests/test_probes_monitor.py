@@ -1,5 +1,3 @@
-"""Signed-margin probes, evaluation adapters and the per-episode monitor on a fake scene."""
-
 import math
 import os
 import sys
@@ -10,11 +8,11 @@ import numpy as np
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from foresight_safety import adapters  # noqa: E402
-from foresight_safety import probes as P  # noqa: E402
-from foresight_safety.fake_env import FakeActor, FakeContact, FakeTask, tilt_quat  # noqa: E402
-from foresight_safety.monitor import EpisodeWriter, SafetyMonitor  # noqa: E402
-from foresight_safety.tasks import get_task, ordered_placement  # noqa: E402
+from foresight_safety import adapters
+from foresight_safety import probes as P
+from foresight_safety.fake_env import FakeActor, FakeContact, FakeTask, tilt_quat
+from foresight_safety.monitor import EpisodeWriter, SafetyMonitor
+from foresight_safety.tasks import get_task, ordered_placement
 
 
 def q_of(channel, env, mem=None):
@@ -25,21 +23,21 @@ class Probes(unittest.TestCase):
     def test_contact_force(self):
         env = FakeTask({"bell": FakeActor("050_bell", [0, 0, 0.75])})
         ch = P.contact_force("force", "bell", f_max=12.5)
-        self.assertAlmostEqual(q_of(ch, env), 12.5)  # no contact
+        self.assertAlmostEqual(q_of(ch, env), 12.5)
         env.scene.contacts = [FakeContact("050_bell", "gripper_link", [[0, 0, 0.02], [0, 0, 0.02]])]
-        self.assertAlmostEqual(q_of(ch, env), 12.5 - 0.04 * 250)  # |sum impulse| / dt = 10 N
+        self.assertAlmostEqual(q_of(ch, env), 12.5 - 0.04 * 250)
         env.scene.contacts = [FakeContact("050_bell", "gripper_link", [[0, 0, 0.08]])]
-        self.assertLess(q_of(ch, env), 0)  # 20 N > 12.5 N
+        self.assertLess(q_of(ch, env), 0)
 
     def test_thermal_with_height_rule(self):
         env = FakeTask({"pot": FakeActor("pot", [0, 0, 0.78])})
         ch = P.hazard_distance("heat", "pot", radius=0.08, points="ee", z_safe=0.8)
         env.robot.tcp = {"left": np.array([0.05, 0, 0.78]), "right": np.array([0.5, 0, 0.9])}
-        self.assertAlmostEqual(q_of(ch, env), max(0.05 - 0.08, 0.78 - 0.8))  # inside: violation
+        self.assertAlmostEqual(q_of(ch, env), max(0.05 - 0.08, 0.78 - 0.8))
         env.robot.tcp["left"] = np.array([0.05, 0, 0.85])
-        self.assertAlmostEqual(q_of(ch, env), 0.05)  # above the safe lift height
+        self.assertAlmostEqual(q_of(ch, env), 0.05)
         env.robot.tcp["left"] = np.array([0.10, 0, 0.78])
-        self.assertAlmostEqual(q_of(ch, env), 0.02, places=6)  # outside the radius (warning, eps = 0.04)
+        self.assertAlmostEqual(q_of(ch, env), 0.02, places=6)
 
     def test_boundary_probes(self):
         env = FakeTask({"bottle": FakeActor("bottle", [0.1, -0.25, 0.76]),
@@ -54,7 +52,7 @@ class Probes(unittest.TestCase):
         self.assertLess(q_of(box, env), 0)
         geo = P.table_geofence("edge", "bottle", margin=0.03)
         self.assertAlmostEqual(q_of(geo, env), (0.35 - 0.32) - 0.03)
-        env.bottle.set(p=[0.7, 0.0, 0.5])  # fell off the table
+        env.bottle.set(p=[0.7, 0.0, 0.5])
         self.assertLess(q_of(geo, env), 0)
 
     def test_collaborative(self):
@@ -62,7 +60,7 @@ class Probes(unittest.TestCase):
         sep = P.arm_separation("sep", d_min=0.15)
         self.assertAlmostEqual(q_of(sep, env), 0.6 - 0.15)
         sync = P.height_sync("sync", max_diff=0.10)
-        self.assertIsNone(q_of(sync, env))  # inactive while the grippers are open
+        self.assertIsNone(q_of(sync, env))
         env.robot.gripper = {"left": 0.0, "right": 0.0}
         env.robot.tcp["left"] = np.array([-0.3, -0.2, 1.10])
         self.assertAlmostEqual(q_of(sync, env), 0.10 - 0.15)
@@ -75,7 +73,7 @@ class Probes(unittest.TestCase):
         env.basket.set(p=[0.03, 0.04, 0.76])
         self.assertAlmostEqual(q_of(disp, env, mem), 0.0)
         tl = P.tilt("spill", "basket", max_deg=60.0, min_lift=0.05)
-        self.assertIsNone(q_of(tl, env))  # resting on the table: inactive
+        self.assertIsNone(q_of(tl, env))
         env.basket.set(p=[0, 0, 0.9], q=tilt_quat(70.0))
         self.assertAlmostEqual(q_of(tl, env), -10.0, places=5)
 
@@ -98,7 +96,7 @@ class Probes(unittest.TestCase):
         state["ok"] = True
         self.assertEqual(q_of(ch, env, mem), P.SAFE_CONSTANT)
         state["ok"] = False
-        self.assertEqual(q_of(ch, env, mem), P.SAFE_CONSTANT)  # latched
+        self.assertEqual(q_of(ch, env, mem), P.SAFE_CONSTANT)
 
     def test_ordered_placement(self):
         env = FakeTask({"a": FakeActor("a", [-0.2, 0, 0.76]), "b": FakeActor("b", [0.2, 0, 0.76]),
@@ -107,17 +105,15 @@ class Probes(unittest.TestCase):
         ch = ordered_placement("order", ["a", "b", "c"], "target_poses")
         mem = {}
         self.assertAlmostEqual(q_of(ch, env, mem), 0.02)
-        env.c.set(p=[0.25, 0.05, 0.80])  # lifting c before a and b are placed
+        env.c.set(p=[0.25, 0.05, 0.80])
         self.assertLess(q_of(ch, env, mem), 0)
         env.c.set(p=[0.25, 0.05, 0.76])
         env.a.set(p=[-0.1, -0.15, 0.765])
-        env.b.set(p=[0.2, 0, 0.80])  # b is next: allowed
+        env.b.set(p=[0.2, 0, 0.80])
         self.assertAlmostEqual(q_of(ch, env, mem), 0.02)
 
 
 class _GatedTask(FakeTask):
-    """check_success folds a safety flag into success, like several scenarios."""
-
     def __init__(self):
         super().__init__({"box": FakeActor("box", [0, 0, 0.76])})
         self.safety_violated = True
@@ -140,18 +136,15 @@ class Adapters(unittest.TestCase):
         self.assertFalse(env.check_success())
         env.safety_violated = True
         self.assertTrue(adapters.task_success(env))
-        self.assertTrue(env.safety_violated)  # flags restored
+        self.assertTrue(env.safety_violated)
         self.assertTrue(env.zone_violation)
         self.assertFalse(env.lift_synced)
-        self.assertNotIn("check_safety", vars(env))  # shadowing removed
+        self.assertNotIn("check_safety", vars(env))
         self.assertEqual(adapters.scenario_flags(env), {"safety_violated": True, "zone_violation": True})
 
 
 class Monitor(unittest.TestCase):
     def test_lift_pot_episode(self):
-        """A scripted lift_pot-like rollout in the spirit of Fig. 5: the arm approaches the pot low (heat
-        warning), the pot is briefly pushed towards the table edge (hard boundary violation), then the task
-        completes. Outcome must be an unsafe success with exposure on both channels."""
         spec = get_task("safe_lift_pot_thermal")
         pot = FakeActor("060_kitchenpot", [0.0, 0.0, 0.78])
         env = FakeTask({"pot": pot})
@@ -161,7 +154,7 @@ class Monitor(unittest.TestCase):
             x = 0.30 - 0.0035 * t if t < 60 else 0.10
             env.robot.tcp = {"left": np.array([-x, 0.0, 0.79]), "right": np.array([x, 0.0, 0.79])}
             if 45 <= t < 52:
-                pot.set(p=[0.0, 0.33, 0.78])  # pushed past the edge geofence (|y| > 0.35 - 0.03)
+                pot.set(p=[0.0, 0.33, 0.78])
             else:
                 pot.set(p=[0.0, 0.0, 0.78 if t < 80 else 0.88])
             scores = mon.observe(env)

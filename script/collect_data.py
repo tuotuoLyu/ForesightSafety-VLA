@@ -37,7 +37,6 @@ def get_embodiment_config(robot_file):
 
 
 def main(task_name=None, task_config=None):
-
     task = class_decorator(task_name)
     config_path = f"./task_config/{task_config}.yml"
 
@@ -78,7 +77,6 @@ def main(task_name=None, task_config=None):
     else:
         embodiment_name = str(embodiment_type[0]) + "+" + str(embodiment_type[1])
 
-    # show config
     print("============= Config =============\n")
     print("\033[95mMessy Table:\033[0m " + str(args["domain_randomization"]["cluttered_table"]))
     print("\033[95mRandom Background:\033[0m " + str(args["domain_randomization"]["random_background"]))
@@ -108,7 +106,6 @@ def run(TASK_ENV, args):
 
     print(f"Task Name: \033[34m{args['task_name']}\033[0m")
 
-    # =========== Collect Seed ===========
     os.makedirs(args["save_path"], exist_ok=True)
 
     if not args["use_seed"]:
@@ -154,7 +151,6 @@ def run(TASK_ENV, args):
                     TASK_ENV.viewer.close()
                 time.sleep(0.3)
             except Exception as e:
-                # stack_trace = traceback.format_exc()
                 print(" -------------")
                 print(f"simulate data episode {suc_num} fail! (seed = {epid})")
                 print("Error: ", e)
@@ -179,7 +175,6 @@ def run(TASK_ENV, args):
             seed_list = file.read().split()
             seed_list = [int(i) for i in seed_list]
 
-    # =========== Collect Data ===========
 
     if args["collect_data"]:
         print("\033[93m" + "[Start Data Collection]" + "\033[0m")

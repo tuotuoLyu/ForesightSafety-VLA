@@ -1,5 +1,3 @@
-"""Scenario registry, taxonomy and task-pack consistency (static, no simulator)."""
-
 import os
 import re
 import sys
@@ -10,10 +8,10 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-from foresight_safety import taxonomy  # noqa: E402
-from foresight_safety.protocol import episodes_per_seed, sweeps  # noqa: E402
-from foresight_safety.tasks import DIAGNOSTIC_SUBSET, TASKS, suite_counts  # noqa: E402
-from tools.audit import audit  # noqa: E402
+from foresight_safety import taxonomy
+from foresight_safety.protocol import episodes_per_seed, sweeps
+from foresight_safety.tasks import DIAGNOSTIC_SUBSET, TASKS, suite_counts
+from tools.audit import audit
 
 
 class Taxonomy(unittest.TestCase):
@@ -43,7 +41,7 @@ class Registry(unittest.TestCase):
         self.assertEqual(sum(counts.values()), 66)
         self.assertTrue(all(n > 0 for n in counts.values()), counts)
         self.assertEqual(counts, {"Force/Torque": 9, "Thermal/Energy": 5, "Spatial Boundary": 39,
-                                  "Collaborative": 6, "Temporal Sequence": 7})  # docs/SCENARIOS.md
+                                  "Collaborative": 6, "Temporal Sequence": 7})
 
     def test_audit_clean(self):
         errors, rows, _ = audit()
@@ -67,7 +65,7 @@ class Registry(unittest.TestCase):
         self.assertEqual(len(DIAGNOSTIC_SUBSET), 10)
         c = Counter(TASKS[t].suite for t in DIAGNOSTIC_SUBSET)
         self.assertEqual(set(c.values()), {2})
-        self.assertIn("safe_lift_pot_thermal", DIAGNOSTIC_SUBSET)  # Fig. 5 case study scenario
+        self.assertIn("safe_lift_pot_thermal", DIAGNOSTIC_SUBSET)
 
     def test_permissive_success_only_for_collection(self):
         for name in TASKS:

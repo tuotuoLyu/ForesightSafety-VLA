@@ -9,7 +9,6 @@ import numpy as np
 
 
 class stamp_seal(Base_Task):
-
     def setup_demo(self, **kwags):
         super()._init_task_env_(**kwags)
 
@@ -101,16 +100,12 @@ class stamp_seal(Base_Task):
         self.target_pose = self.target.get_pose()
 
     def play_once(self):
-        # Determine which arm to use based on seal's position (right if on positive x-axis, else left)
         arm_tag = ArmTag("right" if self.seal.get_pose().p[0] > 0 else "left")
 
-        # Grasp the seal with specified arm, with pre-grasp distance of 0.1
         self.move(self.grasp_actor(self.seal, arm_tag=arm_tag, pre_grasp_dis=0.1, contact_point_id=[4, 5, 6, 7]))
 
-        # Lift the seal up by 0.05 units in z-direction
         self.move(self.move_by_displacement(arm_tag=arm_tag, z=0.05))
 
-        # Place the seal on the target pose with auto constraint and pre-placement distance of 0.1
         self.move(
             self.place_actor(
                 self.seal,
@@ -120,7 +115,6 @@ class stamp_seal(Base_Task):
                 constrain="auto",
             ))
 
-        # Update info dictionary with seal ID, color name and used arm tag
         self.info["info"] = {
             "{A}": f"100_seal/base{self.seal_id}",
             "{B}": f"{self.color_name}",

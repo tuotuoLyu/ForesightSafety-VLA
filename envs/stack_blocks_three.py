@@ -5,7 +5,6 @@ import math
 
 
 class stack_blocks_three(Base_Task):
-
     def setup_demo(self, **kwags):
         super()._init_task_env_(**kwags)
 
@@ -62,18 +61,13 @@ class stack_blocks_three(Base_Task):
         self.block1_target_pose = [0, -0.13, 0.75 + self.table_z_bias, 0, 1, 0, 0]
 
     def play_once(self):
-        # Initialize tracking variables for last used gripper and actor
         self.last_gripper = None
         self.last_actor = None
 
-        # Pick and place the first block (red) and get which arm was used
         arm_tag1 = self.pick_and_place_block(self.block1)
-        # Pick and place the second block (green) and get which arm was used
         arm_tag2 = self.pick_and_place_block(self.block2)
-        # Pick and place the third block (blue) and get which arm was used
         arm_tag3 = self.pick_and_place_block(self.block3)
 
-        # Store information about the blocks and which arms were used
         self.info["info"] = {
             "{A}": "red block",
             "{B}": "green block",
@@ -90,13 +84,13 @@ class stack_blocks_three(Base_Task):
 
         if self.last_gripper is not None and (self.last_gripper != arm_tag):
             self.move(
-                self.grasp_actor(block, arm_tag=arm_tag, pre_grasp_dis=0.09),  # arm_tag
-                self.back_to_origin(arm_tag=arm_tag.opposite),  # arm_tag.opposite
+                self.grasp_actor(block, arm_tag=arm_tag, pre_grasp_dis=0.09),
+                self.back_to_origin(arm_tag=arm_tag.opposite),
             )
         else:
-            self.move(self.grasp_actor(block, arm_tag=arm_tag, pre_grasp_dis=0.09))  # arm_tag
+            self.move(self.grasp_actor(block, arm_tag=arm_tag, pre_grasp_dis=0.09))
 
-        self.move(self.move_by_displacement(arm_tag=arm_tag, z=0.07))  # arm_tag
+        self.move(self.move_by_displacement(arm_tag=arm_tag, z=0.07))
 
         if self.last_actor is None:
             target_pose = [0, -0.13, 0.75 + self.table_z_bias, 0, 1, 0, 0]
@@ -113,7 +107,7 @@ class stack_blocks_three(Base_Task):
                 dis=0.,
                 pre_dis_axis="fp",
             ))
-        self.move(self.move_by_displacement(arm_tag=arm_tag, z=0.07))  # arm_tag
+        self.move(self.move_by_displacement(arm_tag=arm_tag, z=0.07))
 
         self.last_gripper = arm_tag
         self.last_actor = block

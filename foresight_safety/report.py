@@ -1,12 +1,3 @@
-"""Aggregate ``foresight_episodes.jsonl`` files into the paper's tables.
-
-    python -m foresight_safety.report eval_result --out eval_result/foresight_report
-
-Writes ``summary.json`` and ``tables.md`` with: Table II-style aggregates per policy (L0/W0/V0),
-Table III-style per-suite breakdowns, Fig. 4-style SSR/CC per level of each axis, and Table IV-style
-channel exposure for any episode recorded with ``--foresight_keep_trace``.
-"""
-
 from __future__ import annotations
 
 import argparse
@@ -16,6 +7,15 @@ from typing import Dict, Iterable, List
 
 from .metrics import aggregate, group_by
 from .taxonomy import SAFE_CORE_SUITES
+
+_DESCRIPTION = """Aggregate ``foresight_episodes.jsonl`` files into the paper's tables.
+
+    python -m foresight_safety.report eval_result --out eval_result/foresight_report
+
+Writes ``summary.json`` and ``tables.md`` with: Table II-style aggregates per policy (L0/W0/V0),
+Table III-style per-suite breakdowns, Fig. 4-style SSR/CC per level of each axis, and Table IV-style
+channel exposure for any episode recorded with ``--foresight_keep_trace``.
+"""
 
 
 def load_records(roots: Iterable[str]) -> List[Dict]:
@@ -95,7 +95,7 @@ def to_markdown(report: Dict) -> str:
 
 
 def main(argv=None):
-    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap = argparse.ArgumentParser(description=_DESCRIPTION, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("roots", nargs="+", help="run directories or foresight_episodes.jsonl files")
     ap.add_argument("--out", default="eval_result/foresight_report")
     args = ap.parse_args(argv)

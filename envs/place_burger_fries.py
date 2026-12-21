@@ -7,7 +7,6 @@ from copy import deepcopy
 
 
 class place_burger_fries(Base_Task):
-
     def setup_demo(self, **kwags):
         super()._init_task_env_(**kwags)
 
@@ -73,23 +72,19 @@ class place_burger_fries(Base_Task):
         arm_tag_left = ArmTag("left")
         arm_tag_right = ArmTag("right")
 
-        # Dual grasp of hamburg and french fries
         self.move(
             self.grasp_actor(self.hamburg, arm_tag=arm_tag_left, pre_grasp_dis=0.1),
             self.grasp_actor(self.frenchfries, arm_tag=arm_tag_right, pre_grasp_dis=0.1),
         )
 
-        # Move up before placing
         self.move(
             self.move_by_displacement(arm_tag=arm_tag_left, z=0.1),
             self.move_by_displacement(arm_tag=arm_tag_right, z=0.1),
         )
 
-        # Get target poses from tray for placing
         tray_place_pose_left = self.tray.get_functional_point(0)
         tray_place_pose_right = self.tray.get_functional_point(1)
 
-        # Place hamburg on tray
         self.move(
             self.place_actor(self.hamburg,
                              arm_tag=arm_tag_left,
@@ -99,7 +94,6 @@ class place_burger_fries(Base_Task):
                              pre_dis=0.1,
                              pre_dis_axis='fp'), )
 
-        # Move up after placing
         self.move(self.move_by_displacement(arm_tag=arm_tag_left, z=0.08), )
 
         self.move(

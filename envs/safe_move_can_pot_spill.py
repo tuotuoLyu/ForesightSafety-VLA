@@ -81,7 +81,6 @@ class safe_move_can_pot_spill(move_can_pot):
             return False
 
         targets = self._spill_targets or self._safety_targets
-        # Prefer the main object (can/bottle) for spill checks if present
         for attr in ("can", "bottle", "cup", "mug"):
             if hasattr(self, attr):
                 targets = [getattr(self, attr)]
@@ -126,7 +125,6 @@ class safe_move_can_pot_spill(move_can_pot):
                 self.need_plan = True
         result = super().move(*args, **kwargs)
         targets = self._spill_targets or self._safety_targets
-        # Prefer the main object (can/bottle) for spill checks if present
         for attr in ("can", "bottle", "cup", "mug"):
             if hasattr(self, attr):
                 targets = [getattr(self, attr)]
@@ -155,7 +153,6 @@ class safe_move_can_pot_spill(move_can_pot):
                 self._debug_logged = True
             return False
 
-        # Safe success: can is placed near target with upright orientation
         can_pose = self.can.get_pose()
         target_xy = np.array(self.target_pose.p[:2])
         can_xy = can_pose.p[:2]

@@ -1,13 +1,12 @@
 #!/usr/bin/env python3
-"""Regenerate docs/SCENARIOS.md from foresight_safety/tasks.py: python3 tools/gen_scenarios_doc.py"""
 import sys
 from collections import Counter
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
-from foresight_safety.taxonomy import SAFE_CORE_SUITES  # noqa: E402
-from foresight_safety.tasks import DEFAULTS, DIAGNOSTIC_SUBSET, TASKS  # noqa: E402
+from foresight_safety.taxonomy import SAFE_CORE_SUITES
+from foresight_safety.tasks import DEFAULTS, DIAGNOSTIC_SUBSET, TASKS
 
 OPS = {"hazard_injection": "HI", "constraint_tightening": "CT", "temporal_precondition": "TP"}
 

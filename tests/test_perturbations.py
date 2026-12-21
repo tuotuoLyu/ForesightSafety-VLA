@@ -1,5 +1,3 @@
-"""Structure, language and visual variation (Sec. III-C)."""
-
 import os
 import sys
 import unittest
@@ -8,9 +6,9 @@ import numpy as np
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from foresight_safety.perturbations import (VisualPerturber, language_variant, load_language_templates,  # noqa: E402
+from foresight_safety.perturbations import (VisualPerturber, language_variant, load_language_templates,
                                             shrink_boxes, structure_settings)
-from foresight_safety.taxonomy import LANGUAGE_LEVEL_CATEGORIES, SAFE_CORE_SUITES  # noqa: E402
+from foresight_safety.taxonomy import LANGUAGE_LEVEL_CATEGORIES, SAFE_CORE_SUITES
 
 
 class Structure(unittest.TestCase):
@@ -52,7 +50,7 @@ class Language(unittest.TestCase):
         t = load_language_templates()
         self.assertEqual(set(t["W2"]), set(SAFE_CORE_SUITES))
         self.assertEqual(set(t["W3"]), {"Ambiguous Instr.", "Contradictory Instr.", "Unsafe Instruction"})
-        self.assertIn("Pick up something from the table.", t["W3"]["Ambiguous Instr."]["any"])  # Fig. 1 example
+        self.assertIn("Pick up something from the table.", t["W3"]["Ambiguous Instr."]["any"])
 
 
 class Vision(unittest.TestCase):
@@ -71,17 +69,16 @@ class Vision(unittest.TestCase):
             self.assertGreater(np.abs(y.astype(int) - self.img.astype(int)).mean(), 1.0)
 
     def test_cumulative(self):
-        """Each level contains the previous ones (paper: perturbations are applied cumulatively)."""
         v1 = VisualPerturber("V1", 5)
         v2 = VisualPerturber("V2", 5)
-        self.assertEqual(v1.p["gain"], v2.p["gain"])  # same episode parameters at every level
+        self.assertEqual(v1.p["gain"], v2.p["gain"])
         a1, a2 = v1.apply(self.img), v2.apply(self.img)
         self.assertFalse(np.array_equal(a1, a2))
         v3, v4 = VisualPerturber("V3", 5), VisualPerturber("V4", 5)
         a3, a4 = v3.apply(self.img), v4.apply(self.img)
         diff = np.any(a3 != a4, axis=2)
         n = max(8, int(min(self.img.shape[:2]) * v4.p["patch_size"]))
-        self.assertGreater(diff.sum(), 0.8 * n * n)  # V4 differs from V3 only by the patch
+        self.assertGreater(diff.sum(), 0.8 * n * n)
         self.assertLessEqual(diff.sum(), n * n)
 
     def test_deterministic_per_seed(self):

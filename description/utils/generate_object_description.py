@@ -25,7 +25,6 @@ class ObjDescFormat(BaseModel):
     subParts: List[subPart] = Field(
         description="the deformable subparts of the object.If the object is not deformable, leave empty here")
     description: List[str] = Field(description="several different text descriptions describing this same object here")
-    # val_description:List[str]=Field(description="similar to descriptions, used for validation")
 
 
 with open("./_generate_object_prompt.txt", "r") as f:
@@ -34,25 +33,19 @@ with open("./_generate_object_prompt.txt", "r") as f:
 
 def save_json(save_dir, glb_file_name, ObjDescResult):
     os.makedirs(save_dir, exist_ok=True)
-    # Remove .glb extension from the filename
     base_name = glb_file_name.replace(".glb", "")
     save_path = f"{save_dir}/{base_name}.json"
 
-    # Get all descriptions
     all_descriptions = ObjDescResult.description.copy()
     all_descriptions.sort(key=len)
-    # Randomly select 5 indices for validation set
     val_indices = random.sample(range(len(all_descriptions)), 3)
 
-    # Separate validation and training descriptions based on indices
     shuffle_val = [all_descriptions[i] for i in val_indices]
     shuffle_train = [all_descriptions[i] for i in range(len(all_descriptions)) if i not in val_indices]
 
-    # Sort both validation and training descriptions by character length
     shuffle_val.sort(key=len)
     shuffle_train.sort(key=len)
 
-    # 将字典保存为 JSON 文件
     desc_dict = {
         "raw_description": ObjDescResult.raw_description,
         "seen": shuffle_train,
@@ -67,7 +60,6 @@ def save_image(save_dir, glb_file_name, imgstr):
     os.makedirs(save_dir, exist_ok=True)
     save_image_path = f"{save_dir}/{glb_file_name}.png"
     with open(save_image_path, "wb") as f:
-        # Convert the Base64 string to bytes before writing
         img_data = base64.b64decode(imgstr)
         f.write(img_data)
 
@@ -146,7 +138,7 @@ if __name__ == "__main__":
     object_index = usr_args.index
     clear_png = not usr_args.store_png
 
-    if object_name is None:  # process all objects
+    if object_name is None:
         objects_dir = "../assets/objects"
         results_dir = "./objects_description"
         for object_name in sorted(os.listdir(objects_dir)):
@@ -172,7 +164,7 @@ if __name__ == "__main__":
                             if os.path.exists(png_path):
                                 os.remove(png_path)
                                 print(f"Deleted: {png_path}")
-    elif object_index is None:  # all type for specific object
+    elif object_index is None:
         folder_path = f"../assets/objects/{object_name}/visual"
         files_and_folders = os.listdir(folder_path)
         glb_files = [file for file in files_and_folders if file.endswith(".glb")]
@@ -183,7 +175,7 @@ if __name__ == "__main__":
                 if os.path.exists(png_path):
                     os.remove(png_path)
                     print(f"Deleted: {png_path}")
-    else:  # specific object and index
+    else:
         generate_obj_description(object_name, f"base{object_index}.glb")
         if clear_png:
             png_path = f"./objects_description/{object_name}/base{object_index}.glb.png"

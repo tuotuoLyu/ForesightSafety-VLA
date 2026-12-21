@@ -4,7 +4,6 @@ import sapien
 
 
 class place_container_plate(Base_Task):
-
     def setup_demo(self, **kwags):
         super()._init_task_env_(**kwags)
 
@@ -53,12 +52,9 @@ class place_container_plate(Base_Task):
         self.add_prohibit_area(self.plate, padding=0.1)
 
     def play_once(self):
-        # Get container's position to determine which arm to use
         container_pose = self.container.get_pose().p
-        # Select arm based on container's x position (right if positive, left if negative)
         arm_tag = ArmTag("right" if container_pose[0] > 0 else "left")
 
-        # Grasp the container using selected arm with specific contact point
         self.move(
             self.grasp_actor(
                 self.container,
@@ -66,10 +62,8 @@ class place_container_plate(Base_Task):
                 contact_point_id=[0, 2][int(arm_tag == "left")],
                 pre_grasp_dis=0.1,
             ))
-        # Lift the container up by 0.1m along z-axis
         self.move(self.move_by_displacement(arm_tag, z=0.1, move_axis="arm"))
 
-        # Place the container onto the plate's functional point
         self.move(
             self.place_actor(
                 self.container,
@@ -79,10 +73,8 @@ class place_container_plate(Base_Task):
                 pre_dis=0.12,
                 dis=0.03,
             ))
-        # Move the arm up by 0.1m after placing
         self.move(self.move_by_displacement(arm_tag, z=0.08, move_axis="arm"))
 
-        # Record information about the objects and arm used
         self.info["info"] = {
             "{A}": f"003_plate/base{self.plate_id}",
             "{B}": f"{self.actor_name}/base{self.container_id}",

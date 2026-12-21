@@ -1,7 +1,4 @@
 #!/bin/bash
-# Collect expert demonstrations for the 66 ForesightSafety-VLA scenarios (RoboTwin collect_data.py),
-# each with the task config used for the paper's training data (foresight_safety/tasks.py: collect_config).
-#   bash script/foresight/collect_all.sh [gpu_id] [task ...]
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 GPU_ID=${1:-0}

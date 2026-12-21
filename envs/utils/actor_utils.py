@@ -32,7 +32,6 @@ class Actor:
         idx: int,
         ret: Literal["matrix", "list", "pose"],
     ) -> np.ndarray | list | sapien.Pose:
-        """Get the point of the entity actor."""
         type = self.POINTS[type]
 
         actor_matrix = self.actor.get_pose().to_transformation_matrix()
@@ -52,37 +51,31 @@ class Actor:
             return sapien.Pose(world_matrix[:3, 3], t3d.quaternions.mat2quat(world_matrix[:3, :3]))
 
     def get_pose(self) -> sapien.Pose:
-        """Get the sapien.Pose of the actor."""
         return self.actor.get_pose()
 
     def get_contact_point(self,
                           idx: int,
                           ret: Literal["matrix", "list", "pose"] = "list") -> np.ndarray | list | sapien.Pose:
-        """Get the transformation matrix of given contact point of the actor."""
         return self.get_point("contact", idx, ret)
 
     def iter_contact_points(
         self,
         ret: Literal["matrix", "list", "pose"] = "list"
     ) -> Generator[tuple[int, np.ndarray | list | sapien.Pose], None, None]:
-        """Iterate over all contact points of the actor."""
         for i in range(len(self.config[self.POINTS["contact"]])):
             yield i, self.get_point("contact", i, ret)
 
     def get_functional_point(self,
                              idx: int,
                              ret: Literal["matrix", "list", "pose"] = "list") -> np.ndarray | list | sapien.Pose:
-        """Get the transformation matrix of given functional point of the actor."""
         return self.get_point("functional", idx, ret)
 
     def get_target_point(self,
                          idx: int,
                          ret: Literal["matrix", "list", "pose"] = "list") -> np.ndarray | list | sapien.Pose:
-        """Get the transformation matrix of given target point of the actor."""
         return self.get_point("target", idx, ret)
 
     def get_orientation_point(self, ret: Literal["matrix", "list", "pose"] = "list") -> np.ndarray | list | sapien.Pose:
-        """Get the transformation matrix of given orientation point of the actor."""
         return self.get_point("orientation", 0, ret)
 
     def get_name(self):
@@ -126,7 +119,6 @@ class ArticulationActor(Actor):
         idx: int,
         ret: Literal["matrix", "list", "pose"],
     ) -> np.ndarray | list | sapien.Pose:
-        """Get the point of the articulation actor."""
         type = self.POINTS[type]
         local_matrix = np.array(self.config[type][idx]["matrix"])
         local_matrix[:3, 3] *= self.config["scale"]

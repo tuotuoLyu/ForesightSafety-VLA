@@ -6,7 +6,6 @@ from copy import deepcopy
 
 
 class move_can_pot(Base_Task):
-
     def setup_demo(self, is_test=False, **kwargs):
         super()._init_task_env_(**kwargs)
 
@@ -58,7 +57,6 @@ class move_can_pot(Base_Task):
             self.prohibited_area.append([pot_x, pot_y - 0.1, pot_x + 0.15, pot_y + 0.1])
         self.orig_z = self.pot.get_pose().p[2]
 
-        # Get pot's current pose and calculate target pose for placing the can
         pot_pose = self.pot.get_pose()
         self.target_pose = sapien.Pose(
             [
@@ -71,12 +69,9 @@ class move_can_pot(Base_Task):
 
     def play_once(self):
         arm_tag = self.arm_tag
-        # Grasp the can with specified pre-grasp distance
         self.move(self.grasp_actor(self.can, arm_tag=arm_tag, pre_grasp_dis=0.05))
-        # Move the can backward and upward
         self.move(self.move_by_displacement(arm_tag, y=-0.1, z=0.1))
 
-        # Place the can near the pot at calculated target pose
         self.move(self.place_actor(
             self.can,
             target_pose=self.target_pose,

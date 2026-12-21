@@ -8,7 +8,6 @@ import numpy as np
 
 
 class place_mouse_pad(Base_Task):
-
     def setup_demo(self, **kwags):
         super()._init_task_env_(**kwags)
 
@@ -83,20 +82,15 @@ class place_mouse_pad(Base_Task):
         )
         self.add_prohibit_area(self.target, padding=0.12)
         self.add_prohibit_area(self.mouse, padding=0.03)
-        # Construct target pose with position from target object and identity orientation
         self.target_pose = self.target.get_pose().p.tolist() + [0, 0, 0, 1]
 
     def play_once(self):
-        # Determine which arm to use based on mouse position (right if on right side, left otherwise)
         arm_tag = ArmTag("right" if self.mouse.get_pose().p[0] > 0 else "left")
 
-        # Grasp the mouse with the selected arm
         self.move(self.grasp_actor(self.mouse, arm_tag=arm_tag, pre_grasp_dis=0.1))
 
-        # Lift the mouse upward by 0.1 meters in z-direction
         self.move(self.move_by_displacement(arm_tag=arm_tag, z=0.1))
 
-        # Place the mouse at the target location with alignment constraint
         self.move(
             self.place_actor(
                 self.mouse,
@@ -107,7 +101,6 @@ class place_mouse_pad(Base_Task):
                 dis=0.005,
             ))
 
-        # Record information about the objects and arm used in the task
         self.info["info"] = {
             "{A}": f"047_mouse/base{self.mouse_id}",
             "{B}": f"{self.color_name}",

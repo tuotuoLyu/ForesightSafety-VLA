@@ -1,9 +1,4 @@
 #!/bin/bash
-# Per-scenario training of the RoboTwin baselines on the collected safety demonstrations, with the settings
-# used for the paper's runs (ACT and DP: 40 demonstrations per scenario, seed 0). Wraps each policy's own
-# RoboTwin scripts; fetch the policies first (script/foresight/fetch_policies.sh) and follow their install
-# notes. OpenVLA-OFT and Pi0/Pi0.5 are trained on multi-task data, see docs/BASELINES.md.
-#   bash script/foresight/train_baselines.sh <ACT|DP|DP3> [gpu_id] [seed] [num_demos] [task ...]
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 POLICY=${1:?ACT, DP or DP3}

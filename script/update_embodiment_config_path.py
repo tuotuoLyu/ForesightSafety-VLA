@@ -20,11 +20,9 @@ def prompt_path():
 
 
 def main():
-    # Get current directory
     assets_path = os.getcwd()
     print_color(f"Current path: {assets_path}", BLUE)
 
-    # Check ./assets/embodiments
     if not os.path.isdir(os.path.join(assets_path, 'assets', 'embodiments')):
         print_color("Warning: ./assets/embodiments directory not found", YELLOW)
         parent = os.path.abspath(os.path.join(assets_path, '..'))
@@ -43,14 +41,11 @@ def main():
             os.chdir(assets_path)
             print_color(f"Switched to: {assets_path}", BLUE)
 
-    # Export environment variable
     os.environ['ASSETS_PATH'] = assets_path
     print_color(f"Setting environment variable: ASSETS_PATH={assets_path}", BLUE)
 
-    # Counters
     count_total = count_updated = count_error = 0
 
-    # Find *_tmp.yml files
     print_color("Searching for configuration template files...", BLUE)
     pattern = os.path.join(assets_path, 'assets', 'embodiments', '**', '*_tmp.yml')
     config_files = glob.glob(pattern, recursive=True)
@@ -87,7 +82,6 @@ def main():
             print_color(f"  ✗ Replacement failed: {e}", YELLOW)
             count_error += 1
 
-    # Summary
     print()
     print_color("Processing complete!", BLUE)
     print(f"Total processed: {count_total} files")

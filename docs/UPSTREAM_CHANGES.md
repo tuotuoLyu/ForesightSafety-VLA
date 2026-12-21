@@ -11,6 +11,10 @@ git diff --stat 03a1a5542c1c9264f468a803846afdff42aee3d1 HEAD
 
 ## Modified upstream files
 
+The release omits source comments and docstrings from the included RoboTwin files. The image decoding
+error in `envs/utils/parse_hdf5.py` and the annotation prompt in `script/add_annotation.py` use English.
+The table lists the integration changes.
+
 | File | Change |
 |---|---|
 | `envs/_base_task.py` | (1) structure level L1/L2 applied after `load_actors` (clutter count, keep-free boxes); (2) `get_obs` passes observations through the visual perturber when one is attached; (3) `take_action` calls the safety monitor after every `scene.step()` and reads task success through `_foresight_task_success` when a monitor is attached; (4) `attach_foresight`, `_foresight_observe`, `_foresight_task_success`; (5) guards in `merge_pkl_to_hdf5_video` / `remove_data_cache` for runs without a data cache; paths built with `os.path.join`. Without a monitor attached, behaviour is identical to upstream. |

@@ -5,7 +5,6 @@ from ._GLOBAL_CONFIGS import *
 
 
 class beat_block_hammer(Base_Task):
-
     def setup_demo(self, **kwags):
         super()._init_task_env_(**kwags)
 
@@ -54,17 +53,12 @@ class beat_block_hammer(Base_Task):
         ])
 
     def play_once(self):
-        # Get the position of the block's functional point
         block_pose = self.block.get_functional_point(0, "pose").p
-        # Determine which arm to use based on block position (left if block is on left side, else right)
         arm_tag = ArmTag("left" if block_pose[0] < 0 else "right")
 
-        # Grasp the hammer with the selected arm
         self.move(self.grasp_actor(self.hammer, arm_tag=arm_tag, pre_grasp_dis=0.12, grasp_dis=0.01))
-        # Move the hammer upwards
         self.move(self.move_by_displacement(arm_tag, z=0.07, move_axis="arm"))
 
-        # Place the hammer on the block's functional point (position 1)
         self.move(
             self.place_actor(
                 self.hammer,

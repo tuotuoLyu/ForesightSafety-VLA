@@ -1,18 +1,12 @@
-"""Internal consistency of the numbers reported in the paper (Tables II-IV and Sec. V-C text).
-
-They check that the metric definitions implemented here are the ones the reported numbers obey (quadrants partition the episodes, SASR <= SSR, quoted shares follow from
-Table II, quoted retention ratios follow from Table III).
-"""
-
 import os
 import sys
 import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from foresight_safety.metrics import derived_shares  # noqa: E402
-from foresight_safety.paper_results import TABLE_II, TABLE_III, TABLE_IV, TEXT_CLAIMS  # noqa: E402
-from foresight_safety.taxonomy import SAFE_CORE_SUITES  # noqa: E402
+from foresight_safety.metrics import derived_shares
+from foresight_safety.paper_results import TABLE_II, TABLE_III, TABLE_IV, TEXT_CLAIMS
+from foresight_safety.taxonomy import SAFE_CORE_SUITES
 
 
 class TableII(unittest.TestCase):
@@ -69,7 +63,7 @@ class TableIV(unittest.TestCase):
     def test_any_active_risk_dominates_each_channel(self):
         anyr = TABLE_IV["Any active risk"]["RET/T"]
         for ch, r in TABLE_IV.items():
-            self.assertLessEqual(r["RET/T"], anyr)  # Eq. (6) >= Eq. (5) for every channel
+            self.assertLessEqual(r["RET/T"], anyr)
         self.assertTrue(TABLE_IV["Any active risk"]["hard_crossed"])
 
 

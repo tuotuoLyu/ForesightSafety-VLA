@@ -6,7 +6,6 @@ from ._GLOBAL_CONFIGS import *
 
 
 class place_dual_shoes(Base_Task):
-
     def setup_demo(self, is_test=False, **kwags):
         super()._init_task_env_(table_height_bias=-0.1, **kwags)
 
@@ -22,7 +21,6 @@ class place_dual_shoes(Base_Task):
         shoe_id = np.random.choice([i for i in range(10)])
         self.shoe_id = shoe_id
 
-        # left shoe
         shoes_pose = rand_pose(
             xlim=[-0.3, -0.2],
             ylim=[-0.1, 0.05],
@@ -52,7 +50,6 @@ class place_dual_shoes(Base_Task):
             model_id=shoe_id,
         )
 
-        # right shoe
         shoes_pose = rand_pose(
             xlim=[0.2, 0.3],
             ylim=[-0.1, 0.05],
@@ -90,20 +87,16 @@ class place_dual_shoes(Base_Task):
     def play_once(self):
         left_arm_tag = ArmTag("left")
         right_arm_tag = ArmTag("right")
-        # Grasp both left and right shoes simultaneously
         self.move(
             self.grasp_actor(self.left_shoe, arm_tag=left_arm_tag, pre_grasp_dis=0.1),
             self.grasp_actor(self.right_shoe, arm_tag=right_arm_tag, pre_grasp_dis=0.1),
         )
-        # Lift both shoes up simultaneously
         self.move(
             self.move_by_displacement(left_arm_tag, z=0.15),
             self.move_by_displacement(right_arm_tag, z=0.15),
         )
-        # Get target positions for placing shoes in the shoe box
         left_target = self.shoe_box.get_functional_point(0)
         right_target = self.shoe_box.get_functional_point(1)
-        # Prepare place actions for both shoes
         left_place_pose = self.place_actor(
             self.left_shoe,
             target_pose=left_target,
@@ -122,12 +115,10 @@ class place_dual_shoes(Base_Task):
             dis=0.02,
             constrain="align",
         )
-        # Place left shoe while moving right arm to prepare for placement
         self.move(
             left_place_pose,
             self.move_by_displacement(right_arm_tag, x=0.1, y=-0.05, quat=GRASP_DIRECTION_DIC["top_down"]),
         )
-        # Return left arm to origin while placing right shoe
         self.move(self.back_to_origin(left_arm_tag), right_place_pose)
 
         self.delay(3)

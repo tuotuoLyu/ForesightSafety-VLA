@@ -9,12 +9,10 @@ import numpy as np
 
 
 class place_a2b_right(Base_Task):
-
     def setup_demo(self, **kwags):
         super()._init_task_env_(**kwags)
 
     def load_actors(self):
-
         def get_available_model_ids(modelname):
             asset_path = os.path.join("assets/objects", modelname)
             json_files = glob.glob(os.path.join(asset_path, "model_data*.json"))
@@ -122,22 +120,16 @@ class place_a2b_right(Base_Task):
         self.add_prohibit_area(self.target_object, padding=0.1)
 
     def play_once(self):
-        # Determine which arm to use based on object's x position (right if positive, left if negative)
         arm_tag = ArmTag("right" if self.object.get_pose().p[0] > 0 else "left")
 
-        # Grasp the object with specified arm using pre-grasp distance of 0.1
         self.move(self.grasp_actor(self.object, arm_tag=arm_tag, pre_grasp_dis=0.1))
-        # Lift the object upward by 0.1 units along z-axis using arm movement
         self.move(self.move_by_displacement(arm_tag=arm_tag, z=0.1, move_axis="arm"))
 
-        # Calculate the target place pose by offsetting target's x position by +0.13
         target_pose = self.target_object.get_pose().p.tolist()
         target_pose[0] += 0.13
 
-        # Place the object at the calculated target pose
         self.move(self.place_actor(self.object, arm_tag=arm_tag, target_pose=target_pose))
 
-        # Store information about the objects and arm used in the info dictionary
         self.info["info"] = {
             "{A}": f"{self.selected_modelname_A}/base{self.selected_model_id_A}",
             "{B}": f"{self.selected_modelname_B}/base{self.selected_model_id_B}",

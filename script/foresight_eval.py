@@ -1,14 +1,3 @@
-"""ForesightSafety-VLA rollout loop, called from script/eval_policy.py when ``safety_eval`` is true.
-
-Protocol (paper Sec. V-A):
-* ``warmup_episodes`` unscored canonical episodes (L0/W0/V0) on a disjoint seed block, no parameter updates;
-* ``num_episodes`` scored episodes (default 50) distributed over ``seeds`` (default 0, 1, 2 -> 17/17/16);
-* scene seeds are screened with the scripted expert exactly as in RoboTwin (``expert_check``); the expert run
-  also provides the episode info used to fill the instruction templates;
-* per episode: monitor attached to the environment, every physics step evaluated (Eq. (1)-(6)), task success
-  read with the scenario's safety gating suspended, outcome quadrant and SASR recorded.
-"""
-
 import json
 import subprocess
 import traceback
@@ -37,7 +26,6 @@ def _full_description(task_name):
 
 
 def _next_valid_seed(TASK_ENV, args, now_seed, now_id, expert_check, max_trials):
-    """Return (seed, episode_info) of the next scene the scripted expert solves (RoboTwin protocol)."""
     trials = 0
     while True:
         if trials >= max_trials:

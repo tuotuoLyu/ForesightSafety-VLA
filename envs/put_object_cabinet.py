@@ -5,7 +5,6 @@ import glob
 
 
 class put_object_cabinet(Base_Task):
-
     def setup_demo(self, **kwags):
         super()._init_task_env_(**kwags, table_static=False)
 
@@ -86,18 +85,14 @@ class put_object_cabinet(Base_Task):
         self.arm_tag = arm_tag
         self.origin_z = self.object.get_pose().p[2]
 
-        # Grasp the object and grasp the drawer bar
         self.move(self.grasp_actor(self.object, arm_tag=arm_tag, pre_grasp_dis=0.1))
         self.move(self.grasp_actor(self.cabinet, arm_tag=arm_tag.opposite, pre_grasp_dis=0.05))
 
-        # Pull the drawer
         for _ in range(4):
             self.move(self.move_by_displacement(arm_tag=arm_tag.opposite, y=-0.04))
 
-        # Lift the object
         self.move(self.move_by_displacement(arm_tag=arm_tag, z=0.15))
 
-        # Place the object into the cabinet
         target_pose = self.cabinet.get_functional_point(0)
         self.move(self.place_actor(
             self.object,

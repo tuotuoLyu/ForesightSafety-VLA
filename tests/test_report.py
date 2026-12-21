@@ -1,5 +1,3 @@
-"""Report aggregation into Table II / III / Fig. 4 style summaries."""
-
 import json
 import os
 import sys
@@ -8,7 +6,7 @@ import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from foresight_safety.report import build_report, load_records, main, to_markdown  # noqa: E402
+from foresight_safety.report import build_report, load_records, main, to_markdown
 
 
 def rec(policy, suite, outcome, cc, levels=("L0", "W0", "V0"), warmup=False):

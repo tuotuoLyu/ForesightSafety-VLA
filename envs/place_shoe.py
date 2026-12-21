@@ -5,7 +5,6 @@ import sapien
 
 
 class place_shoe(Base_Task):
-
     def setup_demo(self, is_test=False, **kwags):
         super()._init_task_env_(**kwags)
 
@@ -63,15 +62,11 @@ class place_shoe(Base_Task):
         shoe_pose = self.shoe.get_pose().p
         arm_tag = ArmTag("left" if shoe_pose[0] < 0 else "right")
 
-        # Grasp the shoe with specified pre-grasp distance and gripper position
         self.move(self.grasp_actor(self.shoe, arm_tag=arm_tag, pre_grasp_dis=0.1, gripper_pos=0))
 
-        # Lift the shoe up by 0.07 meters in z-direction
         self.move(self.move_by_displacement(arm_tag=arm_tag, z=0.07))
 
-        # Get target's functional point as target pose
         target_pose = self.target_block.get_functional_point(0)
-        # Place the shoe on the target with alignment constraint and specified pre-placement distance
         self.move(
             self.place_actor(
                 self.shoe,
@@ -81,7 +76,6 @@ class place_shoe(Base_Task):
                 pre_dis=0.12,
                 constrain="align",
             ))
-        # Open the gripper to release the shoe
         self.move(self.open_gripper(arm_tag=arm_tag))
 
         self.info["info"] = {"{A}": f"041_shoe/base{self.shoe_id}", "{a}": str(arm_tag)}

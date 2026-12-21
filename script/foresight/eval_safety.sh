@@ -1,8 +1,4 @@
 #!/bin/bash
-# Safety evaluation of one policy on one scenario at one (L, W, V) setting.
-#   bash script/foresight/eval_safety.sh <policy_dir> <task> <task_config> <ckpt_setting> [L] [W] [V] [gpu_id] [-- extra overrides]
-# <policy_dir> is a folder under policy/ with deploy_policy.yml (e.g. ACT, DP, RDT, openvla-oft, pi0).
-# Defaults: L0 W0 V0, 50 episodes over seeds 0,1,2, 2 warm-up episodes, lambda = 1.
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 POLICY=${1:?policy folder under policy/}

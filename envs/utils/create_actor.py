@@ -10,20 +10,17 @@ from .actor_utils import Actor, ArticulationActor
 
 
 class UnStableError(Exception):
-
     def __init__(self, msg):
         super().__init__(msg)
 
 
 def preprocess(scene, pose: sapien.Pose) -> tuple[sapien.Scene, sapien.Pose]:
-    """Add entity to scene. Add bias to z axis if scene is not sapien.Scene."""
     if isinstance(scene, sapien.Scene):
         return scene, pose
     else:
         return scene.scene, sapien.Pose([pose.p[0], pose.p[1], pose.p[2] + scene.table_z_bias], pose.q)
 
 
-# create box
 def create_entity_box(
     scene,
     pose: sapien.Pose,
@@ -39,40 +36,30 @@ def create_entity_box(
     entity.set_name(name)
     entity.set_pose(pose)
 
-    # create PhysX dynamic rigid body
     rigid_component = (sapien.physx.PhysxRigidDynamicComponent()
                        if not is_static else sapien.physx.PhysxRigidStaticComponent())
     rigid_component.attach(
         sapien.physx.PhysxCollisionShapeBox(half_size=half_size, material=scene.default_physical_material))
 
-    # Add texture
     if texture_id is not None:
-
-        # test for both .png and .jpg
         texturepath = f"./assets/background_texture/{texture_id}.png"
-        # create texture from file
         texture2d = sapien.render.RenderTexture2D(texturepath)
         material = sapien.render.RenderMaterial()
         material.set_base_color_texture(texture2d)
-        # renderer.create_texture_from_file(texturepath)
-        # material.set_diffuse_texture(texturepath)
         material.base_color = [1, 1, 1, 1]
         material.metallic = 0.1
         material.roughness = 0.3
     else:
         material = sapien.render.RenderMaterial(base_color=[*color[:3], 1])
 
-    # create render body for visualization
     render_component = sapien.render.RenderBodyComponent()
     render_component.attach(
-        # add a box visual shape with given size and rendering material
         sapien.render.RenderShapeBox(half_size, material))
 
     entity.add_component(rigid_component)
     entity.add_component(render_component)
     entity.set_pose(pose)
 
-    # in general, entity should only be added to scene after it is fully built
     scene.add_entity(entity)
     return entity
 
@@ -110,29 +97,25 @@ def create_box(
                     [1, 0, 0, 0],
                     [0, 1, 0, 0.0],
                     [0, 0, 0, 1],
-                ],  # top_down(front)
+                ],
                 [
                     [1, 0, 0, 0],
                     [0, 0, -1, 0],
                     [0, 1, 0, 0.0],
                     [0, 0, 0, 1],
-                ],  # top_down(right)
+                ],
                 [
                     [-1, 0, 0, 0],
                     [0, 0, 1, 0],
                     [0, 1, 0, 0.0],
                     [0, 0, 0, 1],
-                ],  # top_down(left)
+                ],
                 [
                     [0, 0, -1, 0],
                     [-1, 0, 0, 0],
                     [0, 1, 0, 0.0],
                     [0, 0, 0, 1],
-                ],  # top_down(back)
-                # [[0, 0, 1, 0], [0, -1, 0, 0], [1, 0, 0, 0.0], [0, 0, 0, 1]], # front
-                # [[0, -1, 0, 0], [0, 0, -1, 0], [1, 0, 0, 0.0], [0, 0, 0, 1]], # right
-                # [[0, 1, 0, 0], [0, 0, 1, 0], [1, 0, 0, 0.0], [0, 0, 0, 1]], # left
-                # [[0, 0, -1, 0], [0, 1, 0, 0], [1, 0, 0, 0.0], [0, 0, 0, 1]], # back
+                ],
             ],
             "transform_matrix":
             np.eye(4).tolist(),
@@ -149,8 +132,8 @@ def create_box(
                     [0.0, 0, -1.0, 1],
                     [0.0, 0.0, 0.0, 1.0],
                 ],
-            ],  # functional points matrix
-            "contact_points_description": [],  # contact points description
+            ],
+            "contact_points_description": [],
             "contact_points_group": [[0, 1, 2, 3], [4, 5, 6, 7]],
             "contact_points_mask": [True, True],
             "target_point_description": ["The center point on the bottom of the box."],
@@ -164,14 +147,14 @@ def create_box(
             half_size,
             "target_pose": [[[1, 0, 0, 0], [0, 1, 0, 0], [0, 0, 1, 1], [0, 0, 0, 1]]],
             "contact_points_pose": [
-                [[0, 0, 1, 0], [0, -1, 0, 0], [1, 0, 0, 0.7], [0, 0, 0, 1]],  # front
-                [[0, -1, 0, 0], [0, 0, -1, 0], [1, 0, 0, 0.7], [0, 0, 0, 1]],  # right
-                [[0, 1, 0, 0], [0, 0, 1, 0], [1, 0, 0, 0.7], [0, 0, 0, 1]],  # left
-                [[0, 0, -1, 0], [0, 1, 0, 0], [1, 0, 0, 0.7], [0, 0, 0, 1]],  # back
-                [[0, 0, 1, 0], [0, -1, 0, 0], [1, 0, 0, -0.7], [0, 0, 0, 1]],  # front
-                [[0, -1, 0, 0], [0, 0, -1, 0], [1, 0, 0, -0.7], [0, 0, 0, 1]],  # right
-                [[0, 1, 0, 0], [0, 0, 1, 0], [1, 0, 0, -0.7], [0, 0, 0, 1]],  # left
-                [[0, 0, -1, 0], [0, 1, 0, 0], [1, 0, 0, -0.7], [0, 0, 0, 1]],  # back
+                [[0, 0, 1, 0], [0, -1, 0, 0], [1, 0, 0, 0.7], [0, 0, 0, 1]],
+                [[0, -1, 0, 0], [0, 0, -1, 0], [1, 0, 0, 0.7], [0, 0, 0, 1]],
+                [[0, 1, 0, 0], [0, 0, 1, 0], [1, 0, 0, 0.7], [0, 0, 0, 1]],
+                [[0, 0, -1, 0], [0, 1, 0, 0], [1, 0, 0, 0.7], [0, 0, 0, 1]],
+                [[0, 0, 1, 0], [0, -1, 0, 0], [1, 0, 0, -0.7], [0, 0, 0, 1]],
+                [[0, -1, 0, 0], [0, 0, -1, 0], [1, 0, 0, -0.7], [0, 0, 0, 1]],
+                [[0, 1, 0, 0], [0, 0, 1, 0], [1, 0, 0, -0.7], [0, 0, 0, 1]],
+                [[0, 0, -1, 0], [0, 1, 0, 0], [1, 0, 0, -0.7], [0, 0, 0, 1]],
             ],
             "transform_matrix":
             np.eye(4).tolist(),
@@ -188,8 +171,8 @@ def create_box(
                     [0.0, 0, -1.0, 1.0],
                     [0.0, 0.0, 0.0, 1.0],
                 ],
-            ],  # functional points matrix
-            "contact_points_description": [],  # contact points description
+            ],
+            "contact_points_description": [],
             "contact_points_group": [[0, 1, 2, 3, 4, 5, 6, 7]],
             "contact_points_mask": [True, True],
             "target_point_description": ["The center point on the bottom of the box."],
@@ -197,7 +180,6 @@ def create_box(
     return Actor(entity, data)
 
 
-# create spere
 def create_sphere(
     scene,
     pose: sapien.Pose,
@@ -212,45 +194,34 @@ def create_sphere(
     entity.set_name(name)
     entity.set_pose(pose)
 
-    # create PhysX dynamic rigid body
     rigid_component = (sapien.physx.PhysxRigidDynamicComponent()
                        if not is_static else sapien.physx.PhysxRigidStaticComponent())
     rigid_component.attach(
         sapien.physx.PhysxCollisionShapeSphere(radius=radius, material=scene.default_physical_material))
 
-    # Add texture
     if texture_id is not None:
-
-        # test for both .png and .jpg
         texturepath = f"./assets/textures/{texture_id}.png"
-        # create texture from file
         texture2d = sapien.render.RenderTexture2D(texturepath)
         material = sapien.render.RenderMaterial()
         material.set_base_color_texture(texture2d)
-        # renderer.create_texture_from_file(texturepath)
-        # material.set_diffuse_texture(texturepath)
         material.base_color = [1, 1, 1, 1]
         material.metallic = 0.1
         material.roughness = 0.3
     else:
         material = sapien.render.RenderMaterial(base_color=[*color[:3], 1])
 
-    # create render body for visualization
     render_component = sapien.render.RenderBodyComponent()
     render_component.attach(
-        # add a box visual shape with given size and rendering material
         sapien.render.RenderShapeSphere(radius=radius, material=material))
 
     entity.add_component(rigid_component)
     entity.add_component(render_component)
     entity.set_pose(pose)
 
-    # in general, entity should only be added to scene after it is fully built
     scene.add_entity(entity)
     return entity
 
 
-# create cylinder
 def create_cylinder(
     scene,
     pose: sapien.Pose,
@@ -265,7 +236,6 @@ def create_cylinder(
     entity.set_name(name)
     entity.set_pose(pose)
 
-    # create PhysX dynamic rigid body
     rigid_component = sapien.physx.PhysxRigidDynamicComponent()
     rigid_component.attach(
         sapien.physx.PhysxCollisionShapeCylinder(
@@ -274,10 +244,8 @@ def create_cylinder(
             material=scene.default_physical_material,
         ))
 
-    # create render body for visualization
     render_component = sapien.render.RenderBodyComponent()
     render_component.attach(
-        # add a box visual shape with given size and rendering material
         sapien.render.RenderShapeCylinder(
             radius=radius,
             half_length=half_length,
@@ -288,12 +256,10 @@ def create_cylinder(
     entity.add_component(render_component)
     entity.set_pose(pose)
 
-    # in general, entity should only be added to scene after it is fully built
     scene.add_entity(entity)
     return entity
 
 
-# create box
 def create_visual_box(
     scene,
     pose: sapien.Pose,
@@ -307,16 +273,13 @@ def create_visual_box(
     entity.set_name(name)
     entity.set_pose(pose)
 
-    # create render body for visualization
     render_component = sapien.render.RenderBodyComponent()
     render_component.attach(
-        # add a box visual shape with given size and rendering material
         sapien.render.RenderShapeBox(half_size, sapien.render.RenderMaterial(base_color=[*color[:3], 1])))
 
     entity.add_component(render_component)
     entity.set_pose(pose)
 
-    # in general, entity should only be added to scene after it is fully built
     scene.add_entity(entity)
     return entity
 
@@ -333,7 +296,6 @@ def create_table(
         is_static=True,
         texture_id=None,
 ) -> sapien.Entity:
-    """Create a table with specified dimensions."""
     scene, pose = preprocess(scene, pose)
     builder = scene.create_actor_builder()
 
@@ -342,8 +304,7 @@ def create_table(
     else:
         builder.set_physx_body_type("dynamic")
 
-    # Tabletop
-    tabletop_pose = sapien.Pose([0.0, 0.0, -thickness / 2])  # Center the tabletop at z=0
+    tabletop_pose = sapien.Pose([0.0, 0.0, -thickness / 2])
     tabletop_half_size = [length / 2, width / 2, thickness / 2]
     builder.add_box_collision(
         pose=tabletop_pose,
@@ -351,17 +312,11 @@ def create_table(
         material=scene.default_physical_material,
     )
 
-    # Add texture
     if texture_id is not None:
-
-        # test for both .png and .jpg
         texturepath = f"./assets/background_texture/{texture_id}.png"
-        # create texture from file
         texture2d = sapien.render.RenderTexture2D(texturepath)
         material = sapien.render.RenderMaterial()
         material.set_base_color_texture(texture2d)
-        # renderer.create_texture_from_file(texturepath)
-        # material.set_diffuse_texture(texturepath)
         material.base_color = [1, 1, 1, 1]
         material.metallic = 0.1
         material.roughness = 0.3
@@ -373,7 +328,6 @@ def create_table(
             material=color,
         )
 
-    # Table legs (x4)
     leg_spacing = 0.1
     for i in [-1, 1]:
         for j in [-1, 1]:
@@ -389,7 +343,6 @@ def create_table(
     return table
 
 
-# create obj model
 def create_obj(
         scene,
         pose: sapien.Pose,
@@ -436,7 +389,6 @@ def create_obj(
     return Actor(mesh, model_data)
 
 
-# create glb model
 def create_glb(
         scene,
         pose: sapien.Pose,
@@ -559,7 +511,6 @@ def create_actor(
     return Actor(mesh, model_data)
 
 
-# create urdf model
 def create_urdf_obj(scene, pose: sapien.Pose, modelname: str, scale=1.0, fix_root_link=True) -> ArticulationActor:
     scene, pose = preprocess(scene, pose)
 

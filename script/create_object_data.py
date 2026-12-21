@@ -33,15 +33,13 @@ class BaseViewer:
     POINTS: list[tuple[str, str]]
 
     def __init__(self):
-        # create scene and viewer
         set_global_config(max_num_materials=50000, max_num_textures=50000)
         self.scene = sapien.Scene()
         self.scene.set_timestep(1 / 250)
 
-        # initialize viewer with camera position and orientation
         self.viewer = None
         self.reset()
-    
+
     def open_viewer(self):
         if self.viewer is not None and not self.viewer.closed:
             return 
@@ -56,17 +54,13 @@ class BaseViewer:
         self.scene.clear()
         self.open_viewer()
 
-        # ground
         self.scene.add_ground(0)
 
-        # lights
         self.scene.set_ambient_light([0.5, 0.5, 0.5])
         shadow = True
-        # default spotlight angle and intensity
         direction_lights = [[[0, 0.5, -1], [0.5, 0.5, 0.5]]]
         for direction_light in direction_lights:
             self.scene.add_directional_light(direction_light[0], direction_light[1], shadow=shadow)
-        # default point lights position and intensity
         point_lights = [[[1, 0, 1.8], [1, 1, 1]], [[-1, 0, 1.8], [1, 1, 1]]]
         for point_light in point_lights:
             self.scene.add_point_light(point_light[0], point_light[1], shadow=shadow)
@@ -105,8 +99,6 @@ class BaseViewer:
     def add_visual_box(self, pose: sapien.Pose, name: str = "box", type: str = "cube"):
         global render_pause
         modelname = {
-            # 'functional': 'functional.glb',
-            # 'contact': 'gripper.glb'
         }.get(type, 'base.glb')
         modelpath = Path("assets/objects/vis_box") / modelname
 
@@ -152,28 +144,22 @@ class BaseViewer:
 
 class ObjectViewer(BaseViewer):
     EMPTY_CONFIG = {
-        "center": [],   # Center Point
-        "extents": [],  # Bounding Box Extents
-        "scale": [1.0, 1.0, 1.0],  # Scale
-        "transform_matrix": np.eye(4).tolist(),  # Model to Axis Rotation Matrix, fixed as Identity Matrix
+        "center": [],
+        "extents": [],
+        "scale": [1.0, 1.0, 1.0],
+        "transform_matrix": np.eye(4).tolist(),
 
-        # Target Point Matrix (multiple), special points that can be obtained during planning (e.g., cup handle)
         "target_pose": [],
-        # Grasping Point Matrix (multiple), grasping points are the positions where the robotic arm grasps the object (e.g., cup mouth)
         "contact_points_pose": [],
-        # Functional Point Matrix (multiple), functional points are the positions where the object interacts with other objects (e.g., hammer head)
         "functional_matrix": [],
-        # Orientation Point Matrix (single), orientation points specify the orientation of the object (e.g., shoe head facing left)
         "orientation_point": [],
-        # Grasping Point Groups (same group should have the same position, different directions)
         "contact_points_group": [],
-        # The number should be the same as the number of groups, should be set to true
         "contact_points_mask": [],
-        
-        "target_point_description": [],      # Target Point Description
-        "contact_points_description": [],    # Grasping Point Description
-        "functional_point_description": [],  # Functional Point Description
-        "orientation_point_description": [], # Orientation Point Description
+
+        "target_point_description": [],
+        "contact_points_description": [],
+        "functional_point_description": [],
+        "orientation_point_description": [],
     }
     POINTS = [
         ("target_pose", "target"),
@@ -219,14 +205,12 @@ class ObjectViewer(BaseViewer):
         modelid = '' if self.modelid is None else self.modelid
         self.config_path = modeldir / f"model_data{modelid}.json"
 
-        # try to load as glb
         collision = modeldir / "collision" / f"base{modelid}.glb"
         visual = modeldir / "visual" / f"base{modelid}.glb"
         if not collision.exists() or not visual.exists():
-            # try to load as obj
             collision = modeldir / "collision" / f"textured{modelid}.obj"
             visual = modeldir / "visual" / f"textured{modelid}.obj"
-            
+
             if not collision.exists() or not visual.exists():
                 logging.error(
                     f"Model files not found in {modeldir}({modelid}): "
@@ -274,8 +258,8 @@ class ObjectViewer(BaseViewer):
 
         box: trimesh.primitives.Box = mesh.bounding_box_oriented
         return {
-            "center": box.centroid.tolist(),  # Center Point
-            "extents": box.extents.tolist(),  # Bounding Box Extents
+            "center": box.centroid.tolist(),
+            "extents": box.extents.tolist(),
         }
 
     def visualize(self):
@@ -382,13 +366,6 @@ class ObjectViewer(BaseViewer):
                     self.update_config(True)
                     modified = 0
                 elif cmd[:6] == "resize":
-                    """
-                    Usage:
-                        resize <x_size> <y_size> <z_size>: Set scaling along x, y, z axes
-                        resize <size>: Uniformly scale all three axes
-                    Example:
-                        resize 0.1
-                    """
                     args = cmd[7:].strip().split(" ")
                     if len(args) == 1:
                         size = float(args[0])
@@ -400,14 +377,6 @@ class ObjectViewer(BaseViewer):
                         self.reset_scale((x_size, y_size, z_size))
                     modified = 0
                 elif cmd[:6] == "create":
-                    """
-                    Usage:
-                        create <type>: Create (t)arget, (c)ontact, (f)unctional, (o)rientation point
-                        create: Waits for input of point name
-                    Example:
-                        create t
-                        create f
-                    """
                     type = self.parse_point(cmd[6:], req_id=False)
                     if type is None:
                         logging.warning("Invalid type.")
@@ -419,13 +388,6 @@ class ObjectViewer(BaseViewer):
                         self.add_visual_box(self.actor.get_pose(), name=f"{type}_{pid}", type=type)
                         logging.info(f"Successfully created {type}_{pid}")
                 elif cmd[:5] == "clone":
-                    """
-                    Usage:
-                        clone <type> <id>: Clone a specified type and ID point in place
-                        clone: Waits for input of point type and ID
-                    Example:
-                        clone t 1: Clones target_1 to create a new target point (e.g., target_2)
-                    """
                     type, idx = self.parse_point(cmd[5:], req_id=True)
                     if type is None or idx is None:
                         logging.warning("Invalid type or id.")
@@ -440,12 +402,6 @@ class ObjectViewer(BaseViewer):
                                 self.add_visual_box(entity.get_pose(), name=f"{type}_{pid}", type=type)
                                 logging.info(f"Successfully cloned {type}_{idx} to {type}_{pid}")
                 elif cmd[:6] == "rotate":
-                    """
-                    Usage:
-                        rotate <id> <axis> <interval>: Rotate a specified contact point around its own axis by a given interval, generating points belonging to the same group
-                    Example:
-                        rotate 1 x 90: Rotates contact_1 around its x-axis every 90 degrees, creating three additional contact points, and writes the group into concat_points_group
-                    """
                     cmd = cmd[6:].strip().split(" ")
                     if len(cmd) != 3:
                         continue
@@ -493,10 +449,6 @@ class ObjectViewer(BaseViewer):
                             logging.info(f"Successfully rotated contact_{name} group, created {len(group_list)} points")
                             break
                 elif cmd[:5] == "align":
-                    """
-                    Usage:
-                        align: Aligns all group points' positions to the first point in the group
-                    """
                     concat_points = {int(i.get_name().split("_")[-1]): i for i in self.get_points("contact")}
                     for group in self.actor.config["contact_points_group"]:
                         base = concat_points[group[0]]
@@ -505,13 +457,6 @@ class ObjectViewer(BaseViewer):
                             concat_points[pt].set_pose(sapien.Pose(base_p, concat_points[pt].get_pose().q))
                         logging.info(f"Aligning group with {', '.join([str(i) for i in group[1:]])} to {group[0]}")
                 elif cmd[:6] == "remove":
-                    """
-                    Usage:
-                        remove <type> <id>: Removes a point with the specified name
-                        remove: Waits for input of point name
-                    Example:
-                        remove t 0
-                    """
                     type, idx = self.parse_point(cmd[6:], req_id=True)
                     if type is None or idx is None:
                         logging.warning("Invalid type or id.")
@@ -546,36 +491,21 @@ class ObjectViewer(BaseViewer):
 
 class URDFViewer(BaseViewer):
     EMPTY_CONFIG = {
-        "scale": 1.0,  # Scale
+        "scale": 1.0,
         "transform_matrix": np.eye(4).tolist(),
-        # Expected loading position to model actual pose transformation matrix, for example:
-        # transform_matrix @ cube's bottom center point pose = cube pose
-        "init_qpos": [],  # Initial joint state
-        # Marker point matrix (multiple), marker points are special points that can be accessed during planning (e.g., cup handle)
+        "init_qpos": [],
         "target_points": [],
-        # Grasping point matrix (multiple), grasping points are the positions where the robotic arm grasps the object (e.g., cup mouth)
         "contact_points": [],
-        # Functional point matrix (multiple), functional points are the positions where the object interacts with other objects (e.g., hammer head)
         "functional_points": [],
-        # Orientation point matrix (single), orientation points specify the orientation of the object (e.g., shoe head facing left)
         "orientation_point": [],
-        # Grasping point groups (same group should have the same position, different directions)
         "contact_points_group": [],
-        # The number should be the same as the number of groups, should be set to true
         "contact_points_mask": [],
 
-        "target_points_description": [],      # Marker point description
-        "contact_points_description": [],     # Grasping point description
-        "functional_points_description": [],  # Functional point description
-        "orientation_point_description": [],  # Orientation point description
+        "target_points_description": [],
+        "contact_points_description": [],
+        "functional_points_description": [],
+        "orientation_point_description": [],
     }
-    """
-        For each point:
-        {
-            "matrix": np.eye(4)    # 4x4 transformation matrix
-            "base"  : "base_name"  # Base link name
-        }
-    """
     POINTS = [
         ("target_points", "target"),
         ("contact_points", "contact"),
@@ -797,26 +727,17 @@ class URDFViewer(BaseViewer):
                         break
                     if cmd in ['e', 'exit']:
                         break
-                
+
                 modified += 1
                 if cmd == "save":
                     self.update_config(True)
                     modified = 0
                 elif cmd[:6] == "resize":
-                    """
-                    Usage:
-                        resize <size>: Synchronize the scaling of all three axes of the object
-                    Example:
-                        resize 0.1
-                    """
                     args = cmd[7:].strip().split(" ")
                     size = float(args[0])
                     self.reset_scale(size)
                     modified = 0
                 elif cmd == "run":
-                    """
-                    Get stable points through steps, press Ctrl+C to stop
-                    """
                     try:
                         self.run = True
                         while True:
@@ -831,16 +752,10 @@ class URDFViewer(BaseViewer):
                     except Exception as e:
                         logging.warning(f"Error: {e}")
                 elif cmd == "qpos":
-                    """
-                    Get current joint state
-                    """
                     qpos = self.actor.get_qpos()
                     self.actor.config["init_qpos"] = qpos.tolist()
                     self.update_config(True)
                 elif cmd[:4] == "mass":
-                    '''
-                    Set joint mass
-                    '''
                     mass = cmd[5:].split(' ')
                     links = [(link.get_name(), link) for link in self.actor.actor.get_links()]
                     if len(mass) != len(links):
@@ -855,13 +770,6 @@ class URDFViewer(BaseViewer):
                         idx += 1
                     self.save_config()
                 elif cmd[:6] == "create":
-                    """
-                    Usage:
-                        create <type> <base_link>: Create (t)arget, (c)ontact, (f)unctional, (o)rientation points
-                        create: Wait for point name input
-                    Example:
-                        create t link_1
-                    """
                     type, base = self.parse_point(cmd[6:], req_id=False)
                     if type is None or base is None:
                         logging.warning("Invalid type or base.")
@@ -879,12 +787,6 @@ class URDFViewer(BaseViewer):
                         self.add_visual_box(self.actor.get_pose(), name=f"{type}_{pid}<{base}>", type=type)
                         logging.info(f"Successfully created {type}_{pid}")
                 elif cmd[:6] == "rebase":
-                    """
-                    Usage:
-                        rebase <type> <id> <base_link>: Modify the base link of the specified point
-                    Example:
-                        rebase c 0 link1
-                    """
                     type, pid, base = self.parse_point(cmd[6:], req_id=True)
                     if type is None or pid is None or base is None:
                         logging.warning("Invalid type, id or base link.")
@@ -897,13 +799,6 @@ class URDFViewer(BaseViewer):
                             entity.set_name(new_name)
                             logging.info(f"Successfully rebased {name} to {new_name}")
                 elif cmd[:5] == "clone":
-                    """
-                    Usage:
-                        clone <type> <id>: Clone a specified type and ID point in place
-                        clone: Wait for input of point type and ID
-                    Example:
-                        clone t 1: Clone target_1 to create a new target point (e.g., target_2)
-                    """
                     type, pid, base = self.parse_point(cmd[5:], req_id=True)
                     if type is None or pid is None:
                         logging.warning("Invalid type or id.")
@@ -920,12 +815,6 @@ class URDFViewer(BaseViewer):
                             self.add_visual_box(entity.get_pose(), name=f"{type}_{pid}<{base}>", type=type)
                             logging.info(f"Successfully cloned {name}<{base}> to {type}_{pid}<{base}>")
                 elif cmd[:6] == "rotate":
-                    """
-                    Usage:
-                        rotate <id> <axis> <interval>: Rotate a specified contact point around its own axis by a given interval, generating points belonging to the same group
-                    Example:
-                        rotate 1 x 90: Rotate contact_1 around its x-axis every 90 degrees, creating three additional contact points, and writes the group into concat_points_group
-                    """
                     cmd = cmd[7:].strip().split(" ")
                     if len(cmd) != 3:
                         continue
@@ -974,10 +863,6 @@ class URDFViewer(BaseViewer):
                             self.actor.config["contact_points_mask"].append(True)
                             logging.info(f"Successfully rotated {e_name} group, created {len(group_list)} points")
                 elif cmd[:5] == "align":
-                    """
-                    Usage:
-                        align: Align all group points' positions to the first point in the group
-                    """
                     concat_points = {self.get_id(i.get_name()): i for i in self.get_points("contact")}
                     for group in self.actor.config["contact_points_group"]:
                         base = concat_points[group[0]]
@@ -986,13 +871,6 @@ class URDFViewer(BaseViewer):
                             concat_points[pt].set_pose(sapien.Pose(base_p, concat_points[pt].get_pose().q))
                         logging.info(f"Aligning group with {', '.join([str(i) for i in group[1:]])} to {group[0]}")
                 elif cmd[:6] == "remove":
-                    """
-                    Usage:
-                        remove <type> <id>: Remove a point with the specified name
-                        remove: Wait for input of point name
-                    Example:
-                        remove t 0
-                    """
                     type, idx, _ = self.parse_point(cmd[6:], req_id=True)
                     if type is None or idx is None:
                         logging.warning("Invalid type or id.")
@@ -1034,7 +912,6 @@ def auto_loader(model_name: str):
     visual    = model_dir / "visual"
 
     if not collision.exists():
-        # URDF
         id_list = [
             int(i.name) for i in list(model_dir.iterdir()) \
                 if i.is_dir() and i.name != 'visual'

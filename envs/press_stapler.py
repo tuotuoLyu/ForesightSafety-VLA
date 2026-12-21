@@ -4,7 +4,6 @@ from ._GLOBAL_CONFIGS import *
 
 
 class press_stapler(Base_Task):
-
     def setup_demo(self, **kwags):
         super()._init_task_env_(**kwags)
 
@@ -28,14 +27,11 @@ class press_stapler(Base_Task):
         self.add_prohibit_area(self.stapler, padding=0.05)
 
     def play_once(self):
-        # Determine which arm to use based on stapler's position (left if negative x, right otherwise)
         arm_tag = ArmTag("left" if self.stapler.get_pose().p[0] < 0 else "right")
 
-        # Move arm to the overhead position of the stapler and close the gripper
         self.move(self.grasp_actor(self.stapler, arm_tag=arm_tag, pre_grasp_dis=0.1, grasp_dis=0.1, contact_point_id=2))
         self.move(self.close_gripper(arm_tag=arm_tag))
 
-        # Move the stapler down slightly to press it
         self.move(
             self.grasp_actor(self.stapler, arm_tag=arm_tag, pre_grasp_dis=0.02, grasp_dis=0.02, contact_point_id=2))
 

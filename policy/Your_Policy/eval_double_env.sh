@@ -1,6 +1,5 @@
 #!/bin/bash
 
-# == keep unchanged ==
 policy_name=Your_Policy
 task_name=${1}
 task_config=${2}
@@ -19,7 +18,6 @@ yaml_file="policy/${policy_name}/deploy_policy.yml"
 
 echo "policy_conda_env is '$policy_conda_env'"
 
-# Find an available port
 FREE_PORT=$(python3 - << 'EOF'
 import socket
 with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
@@ -29,7 +27,6 @@ EOF
 )
 echo -e "\033[33mUsing socket port: ${FREE_PORT}\033[0m"
 
-# Start the server in the background
 echo -e "\033[32m[server] Activating Conda environment: ${policy_conda_env}\033[0m"
 source "$(conda info --base)/etc/profile.d/conda.sh"
 conda activate "${policy_conda_env}"
@@ -46,15 +43,12 @@ python script/policy_model_server.py \
     --ckpt_setting ${ckpt_setting} \
     --seed ${seed} \
     --policy_name ${policy_name} 
-    # [TODO] add parameters here
 SERVER_PID=$!
 
-# Ensure the server is killed when this script exits
 trap "echo -e '\033[31m[cleanup] Killing server (PID=${SERVER_PID})\033[0m'; kill ${SERVER_PID} 2>/dev/null" EXIT
 
 conda deactivate
 
-# Start the client in the foreground
 echo -e "\033[34m[client] Starting eval_policy_client on port ${FREE_PORT}...\033[0m"
 PYTHONWARNINGS=ignore::UserWarning \
 python script/eval_policy_client.py \
@@ -67,6 +61,5 @@ python script/eval_policy_client.py \
     --ckpt_setting ${ckpt_setting} \
     --seed ${seed} \
     --policy_name ${policy_name} 
-    # [TODO] add parameters here
 
 echo -e "\033[33m[main] eval_policy_client has finished; the server will be terminated.\033[0m"

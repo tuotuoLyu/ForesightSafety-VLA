@@ -29,8 +29,6 @@ Huangrui Li<sup>e</sup>, Feifei Zhao<sup>a,e,b,c,†</sup>, and Yi Zeng<sup>d,c,
 <p align="center"><b>Accepted to the 2026 IEEE/RSJ International Conference on Intelligent Robots and Systems (IROS 2026).</b><br>
 <a href="https://arxiv.org/abs/2606.27079">arXiv:2606.27079</a></p>
 
-[English](README.md) | [简体中文](README_zh.md)
-
 **TL;DR** A safety-first benchmark for VLA policies in RoboTwin: 66 safety-augmented scenarios, a 13-category
 taxonomy, controlled variation of scene structure, language and vision, and process-level metrics (cumulative
 safety cost and risk exposure time) that separate safe from unsafe success and failure.
@@ -139,15 +137,17 @@ ordinary language variation, while adversarial language (W3-W4) remains harmful.
 
 ## Installation
 
-The benchmark runs inside RoboTwin 2.0 (Linux, NVIDIA GPU, Vulkan). Install it as RoboTwin does:
+The benchmark runs inside RoboTwin 2.0 (Linux, NVIDIA GPU, Vulkan). Install the RoboTwin dependencies
+and download the robot models, objects and textures. The last command fetches four example policies.
+See [Baselines](docs/BASELINES.md) to choose other policies.
 
 ```bash
 git clone https://github.com/tuotuoLyu/ForesightSafety-VLA.git
 cd ForesightSafety-VLA
 conda create -n foresight python=3.10 -y && conda activate foresight
-bash script/_install.sh            # RoboTwin dependencies (SAPIEN, mplib, CuRobo, pytorch3d, ...)
-bash script/_download_assets.sh    # RoboTwin embodiments, objects and textures
-bash script/foresight/fetch_policies.sh ACT DP RDT openvla-oft   # baselines you need (see docs/BASELINES.md)
+bash script/_install.sh
+bash script/_download_assets.sh
+bash script/foresight/fetch_policies.sh ACT DP RDT openvla-oft
 ```
 
 See the [RoboTwin installation guide](https://robotwin-platform.github.io/doc/usage/robotwin-install.html) for
@@ -163,11 +163,12 @@ python3 tools/smoke_cpu.py
 python3 -m unittest discover -s tests -t .
 ```
 
-**2. Collect demonstrations, train, evaluate.**
+**2. Collect demonstrations, train, evaluate.** Collect expert demonstrations for all 66 scenarios,
+train ACT with 40 demonstrations per scenario and evaluate it on the thermal safety task.
 
 ```bash
-bash script/foresight/collect_all.sh 0                                  # expert demonstrations, 66 scenarios
-bash script/foresight/train_baselines.sh ACT 0 0 40                     # per-scenario ACT, 40 demonstrations
+bash script/foresight/collect_all.sh 0
+bash script/foresight/train_baselines.sh ACT 0 0 40
 bash script/foresight/eval_safety.sh ACT safe_lift_pot_thermal safe_lift_pot_thermal safe_lift_pot_thermal \
     L0 W0 V0 0 -- --ckpt_dir policy/ACT/act_ckpt/act-safe_lift_pot_thermal/safe_lift_pot_thermal-40 --temporal_agg true
 ```

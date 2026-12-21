@@ -5,7 +5,6 @@ import math
 
 
 class open_microwave(Base_Task):
-
     def setup_demo(self, is_test=False, **kwags):
         super()._init_task_env_(**kwags)
 
@@ -31,12 +30,10 @@ class open_microwave(Base_Task):
     def play_once(self):
         arm_tag = ArmTag("left")
 
-        # Grasp the microwave with pre-grasp displacement
         self.move(self.grasp_actor(self.microwave, arm_tag=arm_tag, pre_grasp_dis=0.08, contact_point_id=0))
 
         start_qpos = self.microwave.get_qpos()[0]
         for _ in range(50):
-            # Rotate microwave
             self.move(
                 self.grasp_actor(
                     self.microwave,
@@ -56,15 +53,12 @@ class open_microwave(Base_Task):
                 break
 
         if not self.check_success(target=0.7):
-            self.plan_success = True  # Try new way
-            # Open gripper
+            self.plan_success = True
             self.move(self.open_gripper(arm_tag=arm_tag))
             self.move(self.move_by_displacement(arm_tag=arm_tag, y=-0.05, z=0.05))
 
-            # Grasp at contact point 1
             self.move(self.grasp_actor(self.microwave, arm_tag=arm_tag, contact_point_id=1))
 
-            # Grasp more tightly at contact point 1
             self.move(self.grasp_actor(
                 self.microwave,
                 arm_tag=arm_tag,
@@ -74,7 +68,6 @@ class open_microwave(Base_Task):
 
             start_qpos = self.microwave.get_qpos()[0]
             for _ in range(30):
-                # Rotate microwave using contact point 2
                 self.move(
                     self.grasp_actor(
                         self.microwave,

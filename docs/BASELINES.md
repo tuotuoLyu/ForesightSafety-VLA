@@ -7,8 +7,14 @@ RoboTwin integrations at the pinned RoboTwin commit.
 ## 1. Fetch
 
 ```bash
-bash script/foresight/fetch_policies.sh                    # all ten (nine folders; Pi0 and Pi0.5 share policy/pi0)
-bash script/foresight/fetch_policies.sh ACT DP openvla-oft # or a subset
+bash script/foresight/fetch_policies.sh
+```
+
+The command fetches all ten policies in nine folders. Pi0 and Pi0.5 share `policy/pi0`.
+To fetch a subset, pass the folder names.
+
+```bash
+bash script/foresight/fetch_policies.sh ACT DP openvla-oft
 ```
 
 Then follow each policy's own installation notes (RoboTwin documentation, "Policy Baselines"). The script
@@ -23,7 +29,12 @@ applies `policy_patches/<name>.patch` where one exists:
 ## 2. Demonstrations
 
 ```bash
-bash script/foresight/collect_all.sh 0            # all 66 scenarios on GPU 0
+bash script/foresight/collect_all.sh 0
+```
+
+This runs all 66 scenarios on GPU 0. To limit collection to two scenarios, specify their names.
+
+```bash
 bash script/foresight/collect_all.sh 0 safe_lift_pot_thermal safe_handover_block
 ```
 
@@ -49,13 +60,17 @@ ids. Set them in the policy's own scripts.
 
 ## 4. Evaluate
 
+For a single evaluation, pass the policy folder, scenario, task config, checkpoint setting,
+L, W, V and GPU, followed by any policy-specific overrides.
+
 ```bash
-# one cell: policy folder, scenario, task config, checkpoint setting, L, W, V, GPU, then policy-specific overrides
 bash script/foresight/eval_safety.sh ACT safe_lift_pot_thermal safe_lift_pot_thermal safe_lift_pot_thermal L0 W0 V0 0 \
     -- --ckpt_dir policy/ACT/act_ckpt/act-safe_lift_pot_thermal/safe_lift_pot_thermal-40 --temporal_agg true
+```
 
-# the full protocol for one policy (Table II/III cells + Fig. 4 sweeps) and the report;
-# {task} and {config} are filled in per scenario
+For the full protocol (Tables II and III and Fig. 4), the script fills in `{task}` and `{config}` for each scenario.
+
+```bash
 bash script/foresight/run_benchmark.sh ACT "{config}" 0 -- \
     --ckpt_dir "policy/ACT/act_ckpt/act-{task}/{config}-40" --temporal_agg true
 ```

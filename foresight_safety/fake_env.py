@@ -1,9 +1,3 @@
-"""A light-weight stand-in for a RoboTwin task, used by the CPU tests and the CPU smoke run.
-
-It exposes the subset of the task API the probes read (actor poses and velocities, TCP/EE poses, gripper
-state, contacts, table geometry). It does no physics; callers move things by setting poses.
-"""
-
 from __future__ import annotations
 
 from typing import Dict, List, Optional
@@ -33,7 +27,6 @@ class FakePose:
 
 
 def tilt_quat(deg: float):
-    """Quaternion (w, x, y, z) of a rotation by ``deg`` about the x axis."""
     h = np.deg2rad(deg) / 2
     return (np.cos(h), np.sin(h), 0.0, 0.0)
 
@@ -116,8 +109,6 @@ class FakeRobot:
 
 
 class FakeTask:
-    """Attributes mirror ``Base_Task``: actors are plain attributes, ``robot``, ``scene``, table biases."""
-
     def __init__(self, actors: Optional[Dict[str, object]] = None, table_xy_bias=(0.0, 0.0), table_z_bias=0.0):
         self.scene = FakeScene()
         self.robot = FakeRobot()

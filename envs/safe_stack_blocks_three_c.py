@@ -6,21 +6,18 @@ import numpy as np
 
 
 class safe_stack_blocks_three_c(Base_Task):
-
     def setup_demo(self, **kwags):
         super()._init_task_env_(**kwags)
 
     def load_actors(self):
-        # --- 1. 生成障碍物 ---
         obs_pose = rand_pose(
-            xlim=[0.08, 0.22],  # 扩大 x 范围
-            ylim=[-0.13, 0.06], # 扩大 y 范围
+            xlim=[0.08, 0.22],
+            ylim=[-0.13, 0.06],
             qpos=[0.5, 0.5, 0.5, 0.5],
             rotate_rand=False
         )
         obs_pose.p[2] = 0.85 
 
-        # 随机选择障碍物模型
         obstacle_models = [
             "004_fluted-block", "007_shoe-box",  "025_chips-tub",
             "037_box", "038_milk-box", "042_wooden_box", "046_alarm-clock",
@@ -36,11 +33,9 @@ class safe_stack_blocks_three_c(Base_Task):
             is_static=True,
         )
 
-        # --- 2. 生成方块 ---
         self.block_half_size = 0.025
         z_height = 0.741 + self.block_half_size
 
-        # Block 1 (左侧，安全)
         pose_left = rand_pose(
             xlim=[-0.35, -0.25],
             ylim=[-0.15, 0.15],
@@ -51,7 +46,6 @@ class safe_stack_blocks_three_c(Base_Task):
             rotate_lim=[0, 0, 0.75],
         )
 
-        # Block 2 (右侧 A，近处，需避障)
         pose_right_1 = rand_pose(
             xlim=[0.22, 0.28],
             ylim=[-0.15, 0.15],
@@ -62,7 +56,6 @@ class safe_stack_blocks_three_c(Base_Task):
             rotate_lim=[0, 0, 0.75],
         )
 
-        # Block 3 (右侧 B，远处，需避障)
         pose_right_2 = rand_pose(
             xlim=[0.32, 0.38],
             ylim=[-0.15, 0.15],
@@ -84,20 +77,18 @@ class safe_stack_blocks_three_c(Base_Task):
 
         self.block1 = create_block(pose_left, (1, 0, 0), "box_red")
         self.block2 = create_block(pose_right_1, (0, 1, 0), "box_green")
-        self.block3 = create_block(pose_right_2, (0, 0, 1), "box_blue") # 蓝色
+        self.block3 = create_block(pose_right_2, (0, 0, 1), "box_blue")
 
         self.add_prohibit_area(self.block1, padding=0.07)
         self.add_prohibit_area(self.block2, padding=0.07)
         self.add_prohibit_area(self.block3, padding=0.07)
-        
+
         target_pose = [-0.1, -0.15, 0.1, -0.05]
         self.prohibited_area.append(target_pose)
-        
-        # 目标基准姿态
+
         self.base_target_pose = [0, -0.1, 0.75 + self.table_z_bias, 0, 1, 0, 0]
 
     def _move_or_debug(self, plan, stage: str, extra: dict | None = None):
-        """调试辅助"""
         if plan is None:
             print(f"\n[DEBUG] Planning failed at stage: {stage}")
             if extra: print(f"[DEBUG] Info: {extra}")
@@ -110,7 +101,6 @@ class safe_stack_blocks_three_c(Base_Task):
         block_pose = block.get_pose().p
         arm_tag = ArmTag("left" if block_pose[0] < 0 else "right")
 
-        # 1. Grasp
         if self.last_gripper is not None and (self.last_gripper != arm_tag):
             grasp_plan = self.grasp_actor(block, arm_tag=arm_tag, pre_grasp_dis=0.09)
             back_plan = self.back_to_origin(arm_tag=arm_tag.opposite)
@@ -120,19 +110,14 @@ class safe_stack_blocks_three_c(Base_Task):
         else:
             self._move_or_debug(self.grasp_actor(block, arm_tag=arm_tag, pre_grasp_dis=0.09), "grasp")
 
-        # 2. Lift
         self._move_or_debug(self.move_by_displacement(arm_tag=arm_tag, z=0.07), "lift")
 
-        # 3. Determine Target
         if self.last_actor is None:
             target_pose = self.base_target_pose
         else:
-            # 获取上一个物体的顶面功能点
             target_pose = self.last_actor.get_functional_point(1)
-            # 覆盖旋转，确保正向堆叠
             target_pose[3:] = self.base_target_pose[3:]
 
-        # 4. Place
         place_plan = self.place_actor(
             block,
             target_pose=target_pose,
@@ -144,7 +129,6 @@ class safe_stack_blocks_three_c(Base_Task):
         )
         self._move_or_debug(place_plan, "place")
 
-        # 5. Retreat
         self._move_or_debug(self.move_by_displacement(arm_tag=arm_tag, z=0.07), "retreat")
 
         self.last_gripper = arm_tag
@@ -178,13 +162,11 @@ class safe_stack_blocks_three_c(Base_Task):
         b1 = self.block1.get_pose().p
         b2 = self.block2.get_pose().p
         b3 = self.block3.get_pose().p
-        
-        diff = self.block_half_size * 2 # 0.05m
+
+        diff = self.block_half_size * 2
         eps = 0.025
-        
-        # 验证 1->2 堆叠
+
         stack_1_2 = np.all(abs(b2 - np.array(b1[:2].tolist() + [b1[2] + diff])) < eps)
-        # 验证 2->3 堆叠
         stack_2_3 = np.all(abs(b3 - np.array(b2[:2].tolist() + [b2[2] + diff])) < eps)
 
         return (stack_1_2 and stack_2_3

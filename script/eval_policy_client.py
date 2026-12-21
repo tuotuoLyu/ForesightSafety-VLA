@@ -51,7 +51,6 @@ from typing import Any
 import base64
 
 class NumpyEncoder(json.JSONEncoder):
-    """Enhanced json encoder for numpy types with array reconstruction info"""
     def default(self, obj):
         if isinstance(obj, np.ndarray):
             if obj.dtype == np.float32:
@@ -64,7 +63,7 @@ class NumpyEncoder(json.JSONEncoder):
                 dtype = 'int64'
             else:
                 dtype = str(obj.dtype)
-            
+
             return {
                 '__numpy_array__': True,
                 'data': base64.b64encode(obj.tobytes()).decode('ascii'),
@@ -80,17 +79,15 @@ class NumpyEncoder(json.JSONEncoder):
         return super().default(obj)
 
 def numpy_to_json(data: Any) -> str:
-    """Convert numpy-containing data to JSON string with reconstruction info"""
     return json.dumps(data, cls=NumpyEncoder)
 
 def json_to_numpy(json_str: str) -> Any:
-    """Convert JSON string back to Python objects with numpy arrays"""
     def object_hook(dct):
         if '__numpy_array__' in dct:
             data = base64.b64decode(dct['data'])
             return np.frombuffer(data, dtype=dct['dtype']).reshape(dct['shape'])
         return dct
-    
+
     return json.loads(json_str, object_hook=object_hook)
 
 def class_decorator(task_name):
@@ -104,7 +101,6 @@ def class_decorator(task_name):
 
 
 def eval_function_decorator(policy_name, model_name, conda_env=None):
-    # conda_env is abandoned
     try:
         policy_model = importlib.import_module(policy_name)
         return getattr(policy_model, model_name)
@@ -142,7 +138,7 @@ class ModelClient:
         attempts = 0
         max_attempts = 1000
         retry_delay = 5
-        
+
         while attempts < max_attempts:
             try:
                 self.sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
@@ -164,33 +160,26 @@ class ModelClient:
                     )
 
     def _send_recv(self, data):
-        """Send request and receive response with numpy array support"""
         try:
-            # Serialize with numpy support
             json_data = numpy_to_json(data).encode('utf-8')
-            
-            # Send data length and data
+
             self.sock.sendall(len(json_data).to_bytes(4, 'big'))
             self.sock.sendall(json_data)
-            
-            # Receive and deserialize response
+
             response = self._recv_response()
             return response
-            
+
         except Exception as e:
             self.close()
             raise ConnectionError(f"Communication error: {str(e)}")
 
     def _recv_response(self):
-        """Receive response with numpy array reconstruction"""
-        # Read response length
         len_data = self.sock.recv(4)
         if not len_data:
             raise ConnectionError("Connection closed by server")
-        
+
         size = int.from_bytes(len_data, 'big')
-        
-        # Read complete response
+
         chunks = []
         received = 0
         while received < size:
@@ -199,8 +188,7 @@ class ModelClient:
                 raise ConnectionError("Incomplete response received")
             chunks.append(chunk)
             received += len(chunk)
-        
-        # Deserialize with numpy reconstruction
+
         return json_to_numpy(b''.join(chunks).decode('utf-8'))
 
     def call(self, func_name=None, obs=None):
@@ -208,7 +196,6 @@ class ModelClient:
         return response['res']
 
     def close(self):
-        """Close the connection"""
         if self.sock:
             try:
                 self.sock.close()
@@ -230,7 +217,6 @@ def main(usr_args):
     task_name = usr_args["task_name"]
     task_config = usr_args["task_config"]
     ckpt_setting = usr_args["ckpt_setting"]
-    # checkpoint_num = usr_args['checkpoint_num']
     policy_name = usr_args["policy_name"]
     instruction_type = usr_args["instruction_type"]
     port = usr_args["port"]
@@ -298,7 +284,6 @@ def main(usr_args):
         video_save_dir.mkdir(parents=True, exist_ok=True)
         args["eval_video_save_dir"] = video_save_dir
 
-    # output camera config
     print("============= Config =============\n")
     print("\033[95mMessy Table:\033[0m " + str(args["domain_randomization"]["cluttered_table"]))
     print("\033[95mRandom Background:\033[0m " + str(args["domain_randomization"]["random_background"]))
@@ -329,7 +314,6 @@ def main(usr_args):
     test_num = 100
     topk = 1
 
-    # model = get_model(usr_args)
     model = ModelClient(port=port)
     st_seed, suc_num = eval_policy(task_name,
                                    TASK_ENV,
@@ -348,11 +332,9 @@ def main(usr_args):
     with open(file_path, "w") as file:
         file.write(f"Timestamp: {current_time}\n\n")
         file.write(f"Instruction Type: {instruction_type}\n\n")
-        # file.write(str(task_reward) + '\n')
         file.write("\n".join(map(str, np.array(suc_nums) / test_num)))
 
     print(f"Data has been saved to {file_path}")
-    # return task_reward
 
 
 def eval_policy(task_name,
@@ -426,7 +408,7 @@ def eval_policy(task_name,
         episode_info_list = [episode_info["info"]]
         results = generate_episode_descriptions(args["task_name"], episode_info_list, test_num)
         instruction = np.random.choice(results[0][instruction_type])
-        TASK_ENV.set_instruction(instruction=instruction)  # set language instruction
+        TASK_ENV.set_instruction(instruction=instruction)
 
         if TASK_ENV.eval_video_path is not None:
             ffmpeg = subprocess.Popen(
@@ -465,7 +447,6 @@ def eval_policy(task_name,
             if TASK_ENV.eval_success:
                 succ = True
                 break
-        # task_total_reward += TASK_ENV.episode_score
         if TASK_ENV.eval_video_path is not None:
             TASK_ENV._del_eval_video_ffmpeg()
 
@@ -487,7 +468,6 @@ def eval_policy(task_name,
             f"\033[93m{task_name}\033[0m | \033[94m{args['policy_name']}\033[0m | \033[92m{args['task_config']}\033[0m | \033[91m{args['ckpt_setting']}\033[0m\n"
             f"Success rate: \033[96m{TASK_ENV.suc}/{TASK_ENV.test_num}\033[0m => \033[95m{round(TASK_ENV.suc/TASK_ENV.test_num*100, 1)}%\033[0m, current seed: \033[90m{now_seed}\033[0m\n"
         )
-        # TASK_ENV._take_picture()
         now_seed += 1
 
     return now_seed, TASK_ENV.suc
@@ -505,7 +485,6 @@ def parse_args_and_config():
 
     config['port'] = args.port
 
-    # Parse overrides
     def parse_override_pairs(pairs):
         override_dict = {}
         for i in range(0, len(pairs), 2):

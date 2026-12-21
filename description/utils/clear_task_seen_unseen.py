@@ -5,7 +5,6 @@ import json
 def clear_seen_unseen(task_name):
     with open(f"./task_instruction/{task_name}.json", "r") as f:
         task_info_json = f.read()
-    # print(task_info_json)
     task_info = json.loads(task_info_json)
     task_info["seen"] = []
     task_info["unseen"] = []

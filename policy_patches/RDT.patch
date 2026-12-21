@@ -6,7 +6,7 @@ diff -ruN a/policy/RDT/models/hub_mixin.py b/policy/RDT/models/hub_mixin.py
  if is_torch_available():
      import torch  # type: ignore
 +    try:
-+        from safetensors.torch import load_file as safetensors_load_file  # type: ignore
++        from safetensors.torch import load_file as safetensors_load_file
 +    except Exception:
 +        safetensors_load_file = None
  

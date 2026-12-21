@@ -34,30 +34,14 @@ parent_directory = os.path.dirname(current_file_path)
 
 
 class Base_Task(gym.Env):
-
     def __init__(self):
         pass
 
-    # =========================================================== Init Task Env ===========================================================
     def _init_task_env_(self, table_xy_bias=[0, 0], table_height_bias=0, **kwags):
-        """
-        Initialization TODO
-        - `self.FRAME_IDX`: The index of the file saved for the current scene.
-        - `self.fcitx5-configtool`: Left gripper pose (close <=0, open >=0.4).
-        - `self.ep_num`: Episode ID.
-        - `self.task_name`: Task name.
-        - `self.save_dir`: Save path.`
-        - `self.left_original_pose`: Left arm original pose.
-        - `self.right_original_pose`: Right arm original pose.
-        - `self.left_arm_joint_id`: [6,14,18,22,26,30].
-        - `self.right_arm_joint_id`: [7,15,19,23,27,31].
-        - `self.render_fre`: Render frequency.
-        """
         super().__init__()
-        ta.setup_logging("CRITICAL")  # hide logging
+        ta.setup_logging("CRITICAL")
         np.random.seed(kwags.get("seed", 0))
         torch.manual_seed(kwags.get("seed", 0))
-        # random.seed(kwags.get('seed', 0))
 
         self.FRAME_IDX = 0
         self.task_name = kwags.get("task_name")
@@ -69,9 +53,8 @@ class Base_Task(gym.Env):
         self.dual_arm = kwags.get("dual_arm", True)
         self.eval_mode = kwags.get("eval_mode", False)
 
-        self.need_topp = True  # TODO
+        self.need_topp = True
 
-        # Random
         random_setting = kwags.get("domain_randomization")
         self.random_background = random_setting.get("random_background", False)
         self.cluttered_table = random_setting.get("cluttered_table", False)
@@ -81,7 +64,7 @@ class Base_Task(gym.Env):
         self.random_light = random_setting.get("random_light", False)
         self.crazy_random_light_rate = random_setting.get("crazy_random_light_rate", 0)
         self.crazy_random_light = (0 if not self.random_light else np.random.rand() < self.crazy_random_light_rate)
-        self.random_embodiment = random_setting.get("random_embodiment", False)  # TODO
+        self.random_embodiment = random_setting.get("random_embodiment", False)
 
         self.file_path = []
         self.plan_success = True
@@ -104,18 +87,18 @@ class Base_Task(gym.Env):
 
         self.size_dict = list()
         self.cluttered_objs = list()
-        self.prohibited_area = list()  # [x_min, y_min, x_max, y_max]
-        self.record_cluttered_objects = list()  # record cluttered objects info
+        self.prohibited_area = list()
+        self.record_cluttered_objects = list()
 
         self.eval_success = False
-        self.table_z_bias = (np.random.uniform(low=-self.random_table_height, high=0) + table_height_bias)  # TODO
+        self.table_z_bias = (np.random.uniform(low=-self.random_table_height, high=0) + table_height_bias)
         self.need_plan = kwags.get("need_plan", True)
         self.left_joint_path = kwags.get("left_joint_path", [])
         self.right_joint_path = kwags.get("right_joint_path", [])
         self.left_cnt = 0
         self.right_cnt = 0
 
-        self.instruction = None  # for Eval
+        self.instruction = None
 
         self.create_table_and_wall(table_xy_bias=table_xy_bias, table_height=0.74)
         self.load_robot(**kwags)
@@ -130,7 +113,6 @@ class Base_Task(gym.Env):
         self.robot.set_origin_endpose()
         self.load_actors()
 
-        # ForesightSafety-VLA structure level (L0 keeps the scenario exactly as authored).
         self.foresight_structure_level = kwags.get("foresight_structure_level", "L0") or "L0"
         cluttered_numbers = 10
         if self.foresight_structure_level != "L0":
@@ -159,7 +141,6 @@ class Base_Task(gym.Env):
                     print(f"{self.task_name} not in step limit file, set to 1000")
                     self.step_lim = 1000
 
-        # info
         self.info = dict()
         self.info["cluttered_table_info"] = self.record_cluttered_objects
         self.info["texture_info"] = {
@@ -210,17 +191,11 @@ class Base_Task(gym.Env):
         pass
 
     def setup_scene(self, **kwargs):
-        """
-        Set the scene
-            - Set up the basic scene: light source, viewer.
-        """
         self.engine = sapien.Engine()
-        # declare sapien renderer
         from sapien.render import set_global_config
 
         set_global_config(max_num_materials=50000, max_num_textures=50000)
         self.renderer = sapien.SapienRenderer()
-        # give renderer to sapien sim
         self.engine.set_renderer(self.renderer)
 
         sapien.render.set_camera_shader_dir("rt")
@@ -228,24 +203,17 @@ class Base_Task(gym.Env):
         sapien.render.set_ray_tracing_path_depth(8)
         sapien.render.set_ray_tracing_denoiser("oidn")
 
-        # declare sapien scene
         scene_config = sapien.SceneConfig()
         self.scene = self.engine.create_scene(scene_config)
-        # set simulation timestep
         self.scene.set_timestep(kwargs.get("timestep", 1 / 250))
-        # add ground to scene
         self.scene.add_ground(kwargs.get("ground_height", 0))
-        # set default physical material
         self.scene.default_physical_material = self.scene.create_physical_material(
             kwargs.get("static_friction", 0.5),
             kwargs.get("dynamic_friction", 0.5),
             kwargs.get("restitution", 0),
         )
-        # give some white ambient light of moderate intensity
         self.scene.set_ambient_light(kwargs.get("ambient_light", [0.5, 0.5, 0.5]))
-        # default enable shadow unless specified otherwise
         shadow = kwargs.get("shadow", True)
-        # default spotlight angle and intensity
         direction_lights = kwargs.get("direction_lights", [[[0, 0.5, -1], [0.5, 0.5, 0.5]]])
         self.direction_light_lst = []
         for direction_light in direction_lights:
@@ -257,7 +225,6 @@ class Base_Task(gym.Env):
                 ]
             self.direction_light_lst.append(
                 self.scene.add_directional_light(direction_light[0], direction_light[1], shadow=shadow))
-        # default point lights position and intensity
         point_lights = kwargs.get("point_lights", [[[1, 0, 1.8], [1, 1, 1]], [[-1, 0, 1.8], [1, 1, 1]]])
         self.point_light_lst = []
         for point_light in point_lights:
@@ -265,7 +232,6 @@ class Base_Task(gym.Env):
                 point_light[1] = [np.random.rand(), np.random.rand(), np.random.rand()]
             self.point_light_lst.append(self.scene.add_point_light(point_light[0], point_light[1], shadow=shadow))
 
-        # initialize viewer with camera position and orientation
         if self.render_freq:
             self.viewer = Viewer(self.renderer)
             self.viewer.set_scene(self.scene)
@@ -291,7 +257,6 @@ class Base_Task(gym.Env):
             file_count = len(
                 [name for name in os.listdir(directory_path) if os.path.isfile(os.path.join(directory_path, name))])
 
-            # wall_texture, table_texture = random.randint(0, file_count - 1), random.randint(0, file_count - 1)
             wall_texture, table_texture = np.random.randint(0, file_count), np.random.randint(0, file_count)
 
             self.wall_texture, self.table_texture = (
@@ -327,7 +292,7 @@ class Base_Task(gym.Env):
         )
 
     def get_cluttered_table(self, cluttered_numbers=10, xlim=[-0.59, 0.59], ylim=[-0.34, 0.34], zlim=[0.741]):
-        self.record_cluttered_objects = []  # record cluttered objects
+        self.record_cluttered_objects = []
 
         xlim[0] += self.table_xy_bias[0]
         xlim[1] += self.table_xy_bias[0]
@@ -394,9 +359,6 @@ class Base_Task(gym.Env):
         self.cluttered_objs = []
 
     def load_robot(self, **kwags):
-        """
-        load aloha robot urdf file, set root pose and set joints
-        """
         if not hasattr(self, "robot"):
             self.robot = Robot(self.scene, self.need_topp, **kwags)
             self.robot.set_planner(self.scene)
@@ -412,27 +374,17 @@ class Base_Task(gym.Env):
             link.set_mass(1)
 
     def load_camera(self, **kwags):
-        """
-        Add cameras and set camera parameters
-            - Including four cameras: left, right, front, head.
-        """
-
         self.cameras = Camera(
             bias=self.table_z_bias,
             random_head_camera_dis=self.random_head_camera_dis,
             **kwags,
         )
         self.cameras.load_camera(self.scene)
-        self.scene.step()  # run a physical step
-        self.scene.update_render()  # sync pose from SAPIEN to renderer
+        self.scene.step()
+        self.scene.update_render()
 
-    # =========================================================== Sapien ===========================================================
 
     def _update_render(self):
-        """
-        Update rendering to refresh the camera's RGBD information
-        (rendering must be updated even when disabled, otherwise data cannot be collected).
-        """
         if self.crazy_random_light:
             for renderColor in self.point_light_lst:
                 renderColor.set_color([np.random.rand(), np.random.rand(), np.random.rand()])
@@ -444,7 +396,6 @@ class Base_Task(gym.Env):
         self.cameras.update_wrist_camera(self.robot.left_camera.get_pose(), self.robot.right_camera.get_pose())
         self.scene.update_render()
 
-    # =========================================================== Basic APIs ===========================================================
 
     def get_obs(self):
         self._update_render()
@@ -457,7 +408,6 @@ class Base_Task(gym.Env):
         }
 
         pkl_dic["observation"] = self.cameras.get_config()
-        # rgb
         if self.data_type.get("rgb", False):
             rgb = self.cameras.get_rgb()
             for camera_name in rgb.keys():
@@ -466,22 +416,18 @@ class Base_Task(gym.Env):
         if self.data_type.get("third_view", False):
             third_view_rgb = self.cameras.get_observer_rgb()
             pkl_dic["third_view_rgb"] = third_view_rgb
-        # mesh_segmentation
         if self.data_type.get("mesh_segmentation", False):
             mesh_segmentation = self.cameras.get_segmentation(level="mesh")
             for camera_name in mesh_segmentation.keys():
                 pkl_dic["observation"][camera_name].update(mesh_segmentation[camera_name])
-        # actor_segmentation
         if self.data_type.get("actor_segmentation", False):
             actor_segmentation = self.cameras.get_segmentation(level="actor")
             for camera_name in actor_segmentation.keys():
                 pkl_dic["observation"][camera_name].update(actor_segmentation[camera_name])
-        # depth
         if self.data_type.get("depth", False):
             depth = self.cameras.get_depth()
             for camera_name in depth.keys():
                 pkl_dic["observation"][camera_name].update(depth[camera_name])
-        # endpose
         if self.data_type.get("endpose", False):
             norm_gripper_val = [
                 self.robot.get_left_gripper_val(),
@@ -493,9 +439,7 @@ class Base_Task(gym.Env):
             pkl_dic["endpose"]["left_gripper"] = norm_gripper_val[0]
             pkl_dic["endpose"]["right_endpose"] = right_endpose
             pkl_dic["endpose"]["right_gripper"] = norm_gripper_val[1]
-        # qpos
         if self.data_type.get("qpos", False):
-
             left_jointstate = self.robot.get_left_arm_jointState()
             right_jointstate = self.robot.get_right_arm_jointState()
 
@@ -504,12 +448,11 @@ class Base_Task(gym.Env):
             pkl_dic["joint_action"]["right_arm"] = right_jointstate[:-1]
             pkl_dic["joint_action"]["right_gripper"] = right_jointstate[-1]
             pkl_dic["joint_action"]["vector"] = np.array(left_jointstate + right_jointstate)
-        # pointcloud
         if self.data_type.get("pointcloud", False):
             pkl_dic["pointcloud"] = self.cameras.get_pcd(self.data_type.get("conbine", False))
 
         visual = getattr(self, "foresight_visual", None)
-        if visual is not None:  # ForesightSafety-VLA visual level (V1-V4), physics unchanged
+        if visual is not None:
             pkl_dic = visual(pkl_dic)
 
         self.now_obs = deepcopy(pkl_dic)
@@ -521,7 +464,7 @@ class Base_Task(gym.Env):
         rgb = self.cameras.get_rgb()
         save_img(save_path, rgb[camera_name]['rgb'])
 
-    def _take_picture(self):  # save data
+    def _take_picture(self):
         if not self.save_data:
             return
 
@@ -530,14 +473,14 @@ class Base_Task(gym.Env):
         if self.FRAME_IDX == 0:
             self.folder_path = {"cache": f"{self.save_dir}/.cache/episode{self.ep_num}/"}
 
-            for directory in self.folder_path.values():  # remove previous data
+            for directory in self.folder_path.values():
                 if os.path.exists(directory):
                     file_list = os.listdir(directory)
                     for file in file_list:
                         os.remove(directory + file)
 
         pkl_dic = self.get_obs()
-        save_pkl(self.folder_path["cache"] + f"{self.FRAME_IDX}.pkl", pkl_dic)  # use cache
+        save_pkl(self.folder_path["cache"] + f"{self.FRAME_IDX}.pkl", pkl_dic)
         self.FRAME_IDX += 1
 
     def save_traj_data(self, idx):
@@ -565,7 +508,6 @@ class Base_Task(gym.Env):
             return
         target_file_path = os.path.join(self.save_dir, "data", f"episode{self.ep_num}.hdf5")
         target_video_path = os.path.join(self.save_dir, "video", f"episode{self.ep_num}.mp4")
-        # print('Merging pkl to hdf5: ', cache_path, ' -> ', target_file_path)
 
         os.makedirs(os.path.join(self.save_dir, "data"), exist_ok=True)
         process_folder_to_hdf5_video(cache_path, target_file_path, target_video_path)
@@ -586,9 +528,7 @@ class Base_Task(gym.Env):
     def set_instruction(self, instruction=None):
         self.instruction = instruction
 
-    # ==================== ForesightSafety-VLA evaluation hooks ====================
     def attach_foresight(self, monitor=None, visual=None):
-        """Attach a per-episode safety monitor and/or a visual perturber (None detaches)."""
         self.foresight_monitor = monitor
         self.foresight_visual = visual
 
@@ -598,8 +538,6 @@ class Base_Task(gym.Env):
             monitor.observe(self)
 
     def _foresight_task_success(self):
-        """Task success S_i. With a monitor attached, safety gating inside check_success is suspended so that
-        task success and hard violations are scored separately (four-quadrant outcomes)."""
         if getattr(self, "foresight_monitor", None) is None:
             return self.check_success()
         from foresight_safety.adapters import task_success
@@ -619,8 +557,6 @@ class Base_Task(gym.Env):
 
     def close_env(self, clear_cache=False):
         if clear_cache:
-            # for actor in self.scene.get_all_actors():
-            #     self.scene.remove_actor(actor)
             sapien_clear_cache()
         self.close()
 
@@ -646,12 +582,6 @@ class Base_Task(gym.Env):
         self.render_freq = render_freq
 
     def set_gripper(self, set_tag="together", left_pos=None, right_pos=None):
-        """
-        Set gripper posture
-        - `left_pos`: Left gripper pose
-        - `right_pos`: Right gripper pose
-        - `set_tag`: "left" to set the left gripper, "right" to set the right gripper, "together" to set both grippers simultaneously.
-        """
         alpha = 0.5
 
         left_result, right_result = None, None
@@ -666,7 +596,7 @@ class Base_Task(gym.Env):
                 (0, int(alpha * num_step)),
                 mode="constant",
                 constant_values=left_gripper_res[-1],
-            )  # append
+            )
             left_result["num_step"] += int(alpha * num_step)
             if set_tag == "left":
                 return left_result
@@ -681,7 +611,7 @@ class Base_Task(gym.Env):
                 (0, int(alpha * num_step)),
                 mode="constant",
                 constant_values=right_gripper_res[-1],
-            )  # append
+            )
             right_result["num_step"] += int(alpha * num_step)
             if set_tag == "right":
                 return right_result
@@ -723,8 +653,6 @@ class Base_Task(gym.Env):
         x_max = np.max(trans_bounding_pts[0]) + padding
         y_min = np.min(trans_bounding_pts[1]) - padding
         y_max = np.max(trans_bounding_pts[1]) + padding
-        # add_robot_visual_box(self, [x_min, y_min, actor_matrix[3, 3]])
-        # add_robot_visual_box(self, [x_max, y_max, actor_matrix[3, 3]])
         self.prohibited_area.append([x_min, y_min, x_max, y_max])
 
     def is_left_gripper_open(self):
@@ -745,7 +673,6 @@ class Base_Task(gym.Env):
     def is_right_gripper_close(self):
         return self.robot.is_right_gripper_close()
 
-    # =========================================================== Our APIS ===========================================================
 
     def together_close_gripper(self, save_freq=-1, left_pos=0, right_pos=0):
         left_result, right_result = self.set_gripper(left_pos=left_pos, right_pos=right_pos, set_tag="together")
@@ -775,10 +702,6 @@ class Base_Task(gym.Env):
         use_attach=False,
         save_freq=-1,
     ):
-        """
-        Interpolative planning with screw motion.
-        Will not avoid collision and will fail if the path contains collision.
-        """
         if not self.plan_success:
             return
         if pose is None:
@@ -808,10 +731,6 @@ class Base_Task(gym.Env):
         use_attach=False,
         save_freq=-1,
     ):
-        """
-        Interpolative planning with screw motion.
-        Will not avoid collision and will fail if the path contains collision.
-        """
         if not self.plan_success:
             return
         if pose is None:
@@ -843,10 +762,6 @@ class Base_Task(gym.Env):
         use_attach=False,
         save_freq=-1,
     ):
-        """
-        Interpolative planning with screw motion.
-        Will not avoid collision and will fail if the path contains collision.
-        """
         if not self.plan_success:
             return
         if left_target_pose is None or right_target_pose is None:
@@ -873,11 +788,10 @@ class Base_Task(gym.Env):
             right_success = right_result["status"] == "Success"
             if not left_success or not right_success:
                 self.plan_success = False
-                # return TODO
         except Exception as e:
             if left_result is None or right_result is None:
                 self.plan_success = False
-                return  # TODO
+                return
 
         if save_freq != None:
             self._take_picture()
@@ -890,8 +804,6 @@ class Base_Task(gym.Env):
         right_n_step = right_result["position"].shape[0] if right_success else 0
 
         while now_left_id < left_n_step or now_right_id < right_n_step:
-            # set the joint positions and velocities for move group joints only.
-            # The others are not the responsibility of the planner
             if (left_success and now_left_id < left_n_step
                     and (not right_success or now_left_id / left_n_step <= now_right_id / right_n_step)):
                 self.robot.set_arm_joints(
@@ -929,9 +841,6 @@ class Base_Task(gym.Env):
         actions_by_arm2: tuple[ArmTag, list[Action]] = None,
         save_freq=-1,
     ):
-        """
-        Take action for the robot.
-        """
 
         def get_actions(actions, arm_tag: ArmTag) -> list[Action]:
             if actions[1] is None:
@@ -959,14 +868,13 @@ class Base_Task(gym.Env):
         right_actions += [None] * (max_len - len(right_actions))
 
         for left, right in zip(left_actions, right_actions):
-
             if (left is not None and left.arm_tag != "left") or (right is not None
-                                                                 and right.arm_tag != "right"):  # check
+                                                                 and right.arm_tag != "right"):
                 raise ValueError(f"Invalid arm tag: {left.arm_tag} or {right.arm_tag}. Must be 'left' or 'right'.")
 
             if (left is not None and left.action == "move") and (right is not None
-                                                                 and right.action == "move"):  # together move
-                self.together_move_to_pose(  # TODO
+                                                                 and right.action == "move"):
+                self.together_move_to_pose(
                     left_target_pose=left.target_pose,
                     right_target_pose=right.target_pose,
                     left_constraint_pose=left.args.get("constraint_pose"),
@@ -974,7 +882,7 @@ class Base_Task(gym.Env):
                 )
                 if self.plan_success is False:
                     return False
-                continue  # TODO
+                continue
             else:
                 control_seq = {
                     "left_arm": None,
@@ -988,7 +896,7 @@ class Base_Task(gym.Env):
                             pose=left.target_pose,
                             constraint_pose=left.args.get("constraint_pose"),
                         )
-                    else:  # left.action == 'gripper'
+                    else:
                         control_seq["left_gripper"] = self.set_gripper(left_pos=left.target_gripper_pos, set_tag="left")
                     if self.plan_success is False:
                         return False
@@ -999,7 +907,7 @@ class Base_Task(gym.Env):
                             pose=right.target_pose,
                             constraint_pose=right.args.get("constraint_pose"),
                         )
-                    else:  # right.action == 'gripper'
+                    else:
                         control_seq["right_gripper"] = self.set_gripper(right_pos=right.target_gripper_pos,
                                                                         set_tag="right")
                     if self.plan_success is False:
@@ -1022,11 +930,6 @@ class Base_Task(gym.Env):
         return position_lst
 
     def check_actors_contact(self, actor1, actor2):
-        """
-        Check if two actors are in contact.
-        - actor1: The first actor.
-        - actor2: The second actor.
-        """
         contacts = self.scene.get_contacts()
         for contact in contacts:
             if (contact.bodies[0].entity.name == actor1
@@ -1043,10 +946,6 @@ class Base_Task(gym.Env):
             print(contact.bodies[0].entity.name, contact.bodies[1].entity.name)
 
     def choose_best_pose(self, res_pose, center_pose, arm_tag: ArmTag = None):
-        """
-        Choose the best pose from the list of target poses.
-        - target_lst: List of target poses.
-        """
         if not self.plan_success:
             return [-1, -1, -1, -1, -1, -1, -1]
         if arm_tag == "left":
@@ -1065,7 +964,6 @@ class Base_Task(gym.Env):
                 now_pose = target_lst[i]
         return now_pose
 
-    # test grasp pose of all contact points
     def _print_all_grasp_pose_of_contact_points(self, actor: Actor, pre_dis: float = 0.1):
         for i in range(len(actor.config["contact_points_pose"])):
             print(i, self.get_grasp_pose(actor, pre_dis=pre_dis, contact_point_id=i))
@@ -1077,13 +975,6 @@ class Base_Task(gym.Env):
         contact_point_id: int = 0,
         pre_dis: float = 0.0,
     ) -> list:
-        """
-        Obtain the grasp pose through the marked grasp point.
-        - actor: The instance of the object to be grasped.
-        - arm_tag: The arm to be used, either "left" or "right".
-        - pre_dis: The distance in front of the grasp point.
-        - contact_point_id: The index of the grasp point.
-        """
         if not self.plan_success:
             return [-1, -1, -1, -1, -1, -1, -1]
 
@@ -1101,12 +992,6 @@ class Base_Task(gym.Env):
         return res_pose
 
     def _default_choose_grasp_pose(self, actor: Actor, arm_tag: ArmTag, pre_dis: float) -> list:
-        """
-        Default grasp pose function.
-        - actor: The target actor to be grasped.
-        - arm_tag: The arm to be used for grasping, either "left" or "right".
-        - pre_dis: The distance in front of the grasp point, default is 0.1.
-        """
         id = -1
         score = -1
 
@@ -1127,12 +1012,6 @@ class Base_Task(gym.Env):
         target_dis=0,
         contact_point_id: list | float = None,
     ) -> list:
-        """
-        Test the grasp pose function.
-        - actor: The actor to be grasped.
-        - arm_tag: The arm to be used for grasping, either "left" or "right".
-        - pre_dis: The distance in front of the grasp point, default is 0.1.
-        """
         if not self.plan_success:
             return
         res_pre_top_down_pose = None
@@ -1444,13 +1323,8 @@ class Base_Task(gym.Env):
         else:
             raise ValueError(f'arm_tag must be either "left" or "right", not {arm_tag}')
 
-    # =========================================================== Control Robot ===========================================================
 
     def take_dense_action(self, control_seq, save_freq=-1):
-        """
-        control_seq:
-            left_arm, right_arm, left_gripper, right_gripper
-        """
         left_arm, left_gripper, right_arm, right_gripper = (
             control_seq["left_arm"],
             control_seq["left_gripper"],
@@ -1474,8 +1348,7 @@ class Base_Task(gym.Env):
             max_control_len = max(max_control_len, right_gripper["num_step"])
 
         for control_idx in range(max_control_len):
-
-            if (left_arm is not None and control_idx < left_arm["position"].shape[0]):  # control left arm
+            if (left_arm is not None and control_idx < left_arm["position"].shape[0]):
                 self.robot.set_arm_joints(
                     left_arm["position"][control_idx],
                     left_arm["velocity"][control_idx],
@@ -1487,9 +1360,9 @@ class Base_Task(gym.Env):
                     left_gripper["result"][control_idx],
                     "left",
                     left_gripper["per_step"],
-                )  # TODO
+                )
 
-            if (right_arm is not None and control_idx < right_arm["position"].shape[0]):  # control right arm
+            if (right_arm is not None and control_idx < right_arm["position"].shape[0]):
                 self.robot.set_arm_joints(
                     right_arm["position"][control_idx],
                     right_arm["velocity"][control_idx],
@@ -1501,7 +1374,7 @@ class Base_Task(gym.Env):
                     right_gripper["result"][control_idx],
                     "right",
                     right_gripper["per_step"],
-                )  # TODO
+                )
 
             self.scene.step()
 
@@ -1516,13 +1389,13 @@ class Base_Task(gym.Env):
         if save_freq != None:
             self._take_picture()
 
-        return True  # TODO: maybe need try error
+        return True
 
-    def take_action(self, action, action_type:Literal['qpos', 'ee']='qpos'):  # action_type: qpos or ee
+    def take_action(self, action, action_type:Literal['qpos', 'ee']='qpos'):
         if self.take_action_cnt == self.step_lim or self.eval_success:
             return
 
-        eval_video_freq = 1  # fixed
+        eval_video_freq = 1
         if (self.eval_video_path is not None and self.take_action_cnt % eval_video_freq == 0):
             self.eval_video_ffmpeg.stdin.write(self.now_obs["observation"]["head_camera"]["rgb"].tobytes())
 
@@ -1577,8 +1450,6 @@ class Base_Task(gym.Env):
             left_path = np.vstack((left_current_qpos, left_arm_actions))
             right_path = np.vstack((right_current_qpos, right_arm_actions))
 
-            # ========== TOPP ==========
-            # TODO
             topp_left_flag, topp_right_flag = True, True
 
             try:
@@ -1589,13 +1460,12 @@ class Base_Task(gym.Env):
                 left_result["position"], left_result["velocity"] = left_pos, left_vel
                 left_n_step = left_result["position"].shape[0]
             except Exception as e:
-                # print("left arm TOPP error: ", e)
                 topp_left_flag = False
-                left_n_step = 50  # fixed
+                left_n_step = 50
 
             if left_n_step == 0:
                 topp_left_flag = False
-                left_n_step = 50  # fixed
+                left_n_step = 50
 
             try:
                 times, right_pos, right_vel, acc, duration = (self.robot.right_mplib_planner.TOPP(right_path,
@@ -1605,35 +1475,30 @@ class Base_Task(gym.Env):
                 right_result["position"], right_result["velocity"] = right_pos, right_vel
                 right_n_step = right_result["position"].shape[0]
             except Exception as e:
-                # print("right arm TOPP error: ", e)
                 topp_right_flag = False
-                right_n_step = 50  # fixed
+                right_n_step = 50
 
             if right_n_step == 0:
                 topp_right_flag = False
-                right_n_step = 50  # fixed
-        
-        elif action_type == 'ee':
+                right_n_step = 50
 
+        elif action_type == 'ee':
             left_result = self.robot.left_plan_path(left_arm_actions[0])
             right_result = self.robot.right_plan_path(right_arm_actions[0])
             if left_result["status"] != "Success":
                 left_n_step = 50
                 topp_left_flag = False
-                # print("left fail")
             else: 
                 left_n_step = left_result["position"].shape[0]
                 topp_left_flag = True
-            
+
             if right_result["status"] != "Success":
                 right_n_step = 50
                 topp_right_flag = False
-                # print("right fail")
             else:
                 right_n_step = right_result["position"].shape[0]
                 topp_right_flag = True
 
-        # ========== Gripper ==========
 
         left_mod_num = left_n_step % len(left_gripper_actions)
         right_mod_num = right_n_step % len(right_gripper_actions)
@@ -1668,9 +1533,7 @@ class Base_Task(gym.Env):
 
         now_left_id, now_right_id = 0, 0
 
-        # ========== Control Loop ==========
         while now_left_id < left_n_step or now_right_id < right_n_step:
-
             if (now_left_id < left_n_step and now_left_id / left_n_step <= now_right_id / right_n_step):
                 if topp_left_flag:
                     self.robot.set_arm_joints(
@@ -1696,47 +1559,30 @@ class Base_Task(gym.Env):
             self.scene.step()
             self._foresight_observe()
             self._update_render()
-                
+
             if self._foresight_task_success():
                 self.eval_success = True
-                self.get_obs() # update obs
+                self.get_obs()
                 if (self.eval_video_path is not None):
                     self.eval_video_ffmpeg.stdin.write(self.now_obs["observation"]["head_camera"]["rgb"].tobytes())
                 return
 
         self._update_render()
-        if self.render_freq:  # UI
+        if self.render_freq:
             self.viewer.render()
 
 
     def save_camera_images(self, task_name, step_name, generate_num_id, save_dir="./camera_images"):
-        """
-        Save camera images - patched version to ensure consistent episode numbering across all steps.
-
-        Args:
-            task_name (str): Name of the task.
-            step_name (str): Name of the step.
-            generate_num_id (int): Generated ID used to create subfolders under the task directory.
-            save_dir (str): Base directory to save images, default is './camera_images'.
-
-        Returns:
-            dict: A dictionary containing image data from each camera.
-        """
-        # print(f"Received generate_num_id in save_camera_images: {generate_num_id}")
-
-        # Create a subdirectory specific to the task
         task_dir = os.path.join(save_dir, task_name)
         os.makedirs(task_dir, exist_ok=True)
-        
-        # Create a subdirectory for the given generate_num_id
+
         generate_dir = os.path.join(task_dir, generate_num_id)
         os.makedirs(generate_dir, exist_ok=True)
-        
+
         obs = self.get_obs()
         cam_obs = obs["observation"]
         image_data = {}
 
-        # Extract step number and description from step_name using regex
         match = re.match(r'(step[_]?\d+)(?:_(.*))?', step_name)
         if match:
             step_num = match.group(1)
@@ -1745,22 +1591,18 @@ class Base_Task(gym.Env):
             step_num = None
             step_description = step_name
 
-        # Only process head_camera
         cam_name = "head_camera"
         if cam_name in cam_obs:
             rgb = cam_obs[cam_name]["rgb"]
             if rgb.dtype != np.uint8:
                 rgb = (rgb * 255).clip(0, 255).astype(np.uint8)
-            
-            # Use the instance's ep_num as the episode number
+
             episode_num = getattr(self, 'ep_num', 0)
-            
-            # Save image to the subdirectory for the specific generate_num_id
+
             filename = f"episode{episode_num}_{step_num}_{step_description}.png"
             filepath = os.path.join(generate_dir, filename)
             imageio.imwrite(filepath, rgb)
             image_data[cam_name] = rgb
-            
-            # print(f"Saving image with episode_num={episode_num}, filename: {filename}, path: {generate_dir}")
-        
+
+
         return image_data

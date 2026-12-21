@@ -25,10 +25,8 @@ import base64
 
 
 class NumpyEncoder(json.JSONEncoder):
-    """JSON encoder extension for numpy types, includes reconstruction metadata"""
     def default(self, obj):
         if isinstance(obj, np.ndarray):
-            # Determine dtype for reconstruction
             if obj.dtype == np.float32:
                 dtype = 'float32'
             elif obj.dtype == np.float64:
@@ -39,7 +37,6 @@ class NumpyEncoder(json.JSONEncoder):
                 dtype = 'int64'
             else:
                 dtype = str(obj.dtype)
-            # Encode array bytes as base64
             return {
                 '__numpy_array__': True,
                 'data': base64.b64encode(obj.tobytes()).decode('ascii'),
@@ -56,12 +53,10 @@ class NumpyEncoder(json.JSONEncoder):
 
 
 def numpy_to_json(data: Any) -> str:
-    """Serialize Python data (including numpy arrays) to JSON string"""
     return json.dumps(data, cls=NumpyEncoder)
 
 
 def json_to_numpy(json_str: str) -> Any:
-    """Deserialize JSON string back to Python objects, reconstructing numpy arrays"""
     def object_hook(dct):
         if '__numpy_array__' in dct:
             raw = base64.b64decode(dct['data'])
@@ -70,7 +65,6 @@ def json_to_numpy(json_str: str) -> Any:
     return json.loads(json_str, object_hook=object_hook)
 
 
-# --------------------- Model Server Implementation ---------------------
 class ModelServer:
     def __init__(self, model, host='localhost', port=None):
         self.model = model
@@ -82,7 +76,6 @@ class ModelServer:
         self.client_threads = []
 
     def start(self):
-        """Start the model server and listen for incoming client connections"""
         self.server_socket = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
         self.server_socket.bind((self.host, self.port))
         self.server_socket.settimeout(self.wait_interval)
@@ -95,7 +88,6 @@ class ModelServer:
         self._accept_connections()
 
     def stop(self):
-        """Stop the server and clean up resources gracefully"""
         self.running = False
         if self.server_socket:
             try:
@@ -107,12 +99,10 @@ class ModelServer:
         print("🛑 Server has been stopped")
 
     def _accept_connections(self):
-        """Accept and handle new client connections"""
         while self.running:
             try:
                 client_socket, addr = self.server_socket.accept()
                 print(f"✅ Client connected from {addr}")
-                # Handle each client in a separate thread
                 t = threading.Thread(target=self._handle_client,
                                      args=(client_socket,), daemon=True)
                 t.start()
@@ -125,18 +115,15 @@ class ModelServer:
                 break
 
     def _handle_client(self, client_socket):
-        """Process requests from a single client"""
         with client_socket:
             while self.running:
                 try:
-                    # Read message length header (4 bytes, big-endian)
                     len_bytes = client_socket.recv(4)
                     if not len_bytes:
                         print("🔌 Client disconnected")
                         break
                     msg_length = int.from_bytes(len_bytes, 'big')
 
-                    # Read the full message based on length
                     chunks = []
                     remaining = msg_length
                     while remaining > 0:
@@ -147,23 +134,18 @@ class ModelServer:
                         remaining -= len(chunk)
                     raw_msg = b''.join(chunks).decode('utf-8')
 
-                    # Deserialize JSON to Python, reconstruct any numpy arrays
                     data = json_to_numpy(raw_msg)
 
-                    # Extract command and observation
                     cmd = data.get("cmd")
-                    obs = data.get("obs")  # None if not provided
+                    obs = data.get("obs")
 
-                    # Find corresponding model method
                     method = getattr(self.model, cmd, None)
                     if not callable(method):
                         raise AttributeError(f"No model method named '{cmd}'")
 
-                    # Call method with or without obs
                     result = method(obs) if obs is not None else method()
                     response = {"res": result}
 
-                    # Serialize response and send back with length header
                     resp_bytes = numpy_to_json(response).encode('utf-8')
                     client_socket.sendall(len(resp_bytes).to_bytes(4, 'big'))
                     client_socket.sendall(resp_bytes)
@@ -181,9 +163,7 @@ class ModelServer:
                     break
 
 
-# --------------------- Utility Decorators ---------------------
 def class_decorator(task_name):
-    """Instantiate environment class for given task"""
     envs_module = importlib.import_module(f"envs.{task_name}")
     if not hasattr(envs_module, task_name):
         raise SystemExit("Task not found")
@@ -191,13 +171,11 @@ def class_decorator(task_name):
 
 
 def eval_function_decorator(policy_name, model_name, conda_env=None):
-    """Load a specified function (e.g., get_model) from a policy module"""
     module = importlib.import_module(policy_name)
     return getattr(module, model_name)
 
 
 def get_camera_config(camera_type):
-    """Load camera configuration from YAML file"""
     cfg_path = os.path.join(os.path.dirname(__file__), "../task_config/_camera_config.yml")
     if not os.path.isfile(cfg_path):
         raise FileNotFoundError("Camera config file not found")
@@ -209,28 +187,22 @@ def get_camera_config(camera_type):
 
 
 def get_embodiment_config(robot_file):
-    """Load robot embodiment configuration from YAML"""
     path = os.path.join(robot_file, "config.yml")
     with open(path, 'r', encoding='utf-8') as f:
         return yaml.safe_load(f)
 
 
 def main(usr_args):
-    """Main entry: load model, start server, run indefinitely"""
-    # Extract basic arguments
     policy_name = usr_args['policy_name']
     port = usr_args.get('port')
 
-    # Instantiate model
     get_model = eval_function_decorator(policy_name, 'get_model')
     model = get_model(usr_args)
 
-    # Start server in background thread
     server = ModelServer(model, port=port)
     thread = threading.Thread(target=server.start, daemon=True)
     thread.start()
 
-    # Keep main thread alive until KeyboardInterrupt
     try:
         while True:
             time.sleep(1)
@@ -241,7 +213,6 @@ def main(usr_args):
 
 
 def parse_args_and_config():
-    """Parse CLI args and YAML config, merge overrides"""
     parser = argparse.ArgumentParser()
     parser.add_argument('--port', type=int, help='Port for ModelServer (optional)')
     parser.add_argument('--config', type=str, required=True, help='Path to config YAML')
@@ -249,12 +220,10 @@ def parse_args_and_config():
                         help='Override config values')
     args = parser.parse_args()
 
-    # Load base config
     with open(args.config, 'r', encoding='utf-8') as f:
         cfg = yaml.safe_load(f)
     cfg['port'] = args.port
 
-    # Parse overrides: --key value pairs
     if args.overrides:
         it = iter(args.overrides)
         for key in it:

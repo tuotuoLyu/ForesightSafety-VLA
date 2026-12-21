@@ -37,7 +37,6 @@ def make_prompt_generate(detailed_task, preferences, schema, instruction_num):
             "role":
             "user",
             "content": [
-                # {"type":"image_url","image_url":{"url":f"data:image/png;base64,{imgStr}"},
                 {
                     "type": "text",
                     "text": f"The detailed task description for you to abstract is {detailed_task}",
@@ -70,7 +69,6 @@ def make_prompt_generate(detailed_task, preferences, schema, instruction_num):
 def generate_task_description(task_name, instruction_num):
     with open(f"./task_instruction/{task_name}.json", "r") as f:
         task_info_json = f.read()
-    # print(task_info_json)
     task_info = json.loads(task_info_json)
     if "seen" not in task_info.keys():
         task_info["seen"] = []
@@ -79,7 +77,7 @@ def generate_task_description(task_name, instruction_num):
     for required_keys in [
             "full_description",
             "preference",
-    ]:  # schema can be empty to disable it
+    ]:
         if (not task_info.get(required_keys, "") or task_info.get(required_keys, "") == ""):
             print(f"{required_keys} is not in the ./task_instruction/{task_name}.json or is empty")
             return
@@ -92,8 +90,6 @@ def generate_task_description(task_name, instruction_num):
     print(f'{task_name} generated {len(result)} descriptions with length {len("".join(result))}')
     task_info["seen"].extend(result[2:])
     task_info["unseen"].extend(result[0:2])
-    # task_info['seen'] = result[2:]
-    # task_info['unseen'] = result[0:2]
     with open(f"./task_instruction/{task_name}.json", "w") as f:
         json.dump(task_info, f, indent=2, ensure_ascii=False)
 

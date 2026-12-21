@@ -1,4 +1,3 @@
-# global configs
 import os
 
 ROOT_PATH = os.path.abspath(__file__)
@@ -12,9 +11,6 @@ CONFIGS_PATH = os.path.join(ROOT_PATH, "task_config/")
 SCRIPT_PATH = os.path.join(ROOT_PATH, "script/")
 DESCRIPTION_PATH = os.path.join(ROOT_PATH, "description/")
 
-# Euler angles in world coordinates
-# t3d.euler.quat2euler(quat) returns (theta_x, theta_y, theta_z)
-# theta_y controls the pitch, and theta_z controls rotation around the axis perpendicular to the tabletop plane
 GRASP_DIRECTION_DIC = {
     "left": [0, 0, 0, -1],
     "front_left": [-0.383, 0, 0, -0.924],
@@ -31,10 +27,10 @@ GRASP_DIRECTION_DIC = {
 }
 
 WORLD_DIRECTION_DIC = {
-    "left": [0, -0.707, 0, 0.707],  # -z  -y  -x
-    "front": [0.5, -0.5, 0.5, 0.5],  # y   z   -x
-    "right": [0.707, 0, 0.707, 0],  # z   y   -x
-    "top_down": [0, 0.707, -0.707, 0],  # -x  -y  -z
+    "left": [0, -0.707, 0, 0.707],
+    "front": [0.5, -0.5, 0.5, 0.5],
+    "right": [0.707, 0, 0.707, 0],
+    "top_down": [0, 0.707, -0.707, 0],
 }
 
 ROTATE_NUM = 10

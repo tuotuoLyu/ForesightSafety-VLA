@@ -7,7 +7,6 @@ from copy import deepcopy
 
 
 class move_pillbottle_pad(Base_Task):
-
     def setup_demo(self, **kwags):
         super()._init_task_env_(**kwags)
 
@@ -66,18 +65,13 @@ class move_pillbottle_pad(Base_Task):
         self.add_prohibit_area(self.pad, padding=0.1)
 
     def play_once(self):
-        # Determine which arm to use based on pillbottle's position (right if on right side, left otherwise)
         arm_tag = ArmTag("right" if self.pillbottle.get_pose().p[0] > 0 else "left")
 
-        # Grasp the pillbottle
         self.move(self.grasp_actor(self.pillbottle, arm_tag=arm_tag, pre_grasp_dis=0.06, gripper_pos=0))
 
-        # Lift up the pillbottle by 0.1 meters in z-axis
         self.move(self.move_by_displacement(arm_tag=arm_tag, z=0.05))
 
-        # Get the target pose for placing the pillbottle
         target_pose = self.pad.get_functional_point(1)
-        # Place the pillbottle at the target pose
         self.move(
             self.place_actor(self.pillbottle,
                              arm_tag=arm_tag,

@@ -11,7 +11,6 @@ import envs._GLOBAL_CONFIGS as CONFIGS
 
 
 try:
-    # ********************** CuroboPlanner (optional) **********************
     from curobo.types.math import Pose as CuroboPose
     import time
     from curobo.types.robot import JointState
@@ -28,7 +27,6 @@ try:
     logger.setup_logger(level="error", logger_name="curobo")
 
     class CuroboPlanner:
-
         def __init__(
             self,
             robot_origion_pose,
@@ -37,7 +35,7 @@ try:
             yml_path=None,
         ):
             super().__init__()
-            ta.setup_logging("CRITICAL")  # hide logging
+            ta.setup_logging("CRITICAL")
             logger.setup_logger(level="error", logger_name="'curobo")
 
             if yml_path != None:
@@ -48,17 +46,15 @@ try:
             self.active_joints_name = active_joints_name
             self.all_joints = all_joints
 
-            # translate from baselink to arm's base
             with open(self.yml_path, "r") as f:
                 yml_data = yaml.safe_load(f)
             self.frame_bias = yml_data["planner"]["frame_bias"]
 
-            # motion generation
             if True:
                 world_config = {
                     "cuboid": {
                         "table": {
-                            "dims": [0.7, 2, 0.04],  # x, y, z
+                            "dims": [0.7, 2, 0.04],
                             "pose": [
                                 self.robot_origion_pose.p[1],
                                 0.0,
@@ -67,7 +63,7 @@ try:
                                 0,
                                 0,
                                 0.0,
-                            ],  # x, y, z, qw, qx, qy, qz
+                            ],
                         },
                     }
                 }
@@ -107,7 +103,7 @@ try:
                 target_pose_p[0] += self.frame_bias[0]
                 target_pose_p[1] += self.frame_bias[1]
                 target_pose_p[2] += self.frame_bias[2]
-            else: # patch for aloha-agilex
+            else:
                 T_target = t3d.affines.compose(target_pose_p, t3d.quaternions.quat2mat(target_pose_q), [1, 1, 1])
                 T_bias = t3d.affines.compose(self.frame_bias, np.eye(3), [1, 1, 1])
 
@@ -126,12 +122,11 @@ try:
             goal_pose_of_ee = CuroboPose.from_list(list(target_pose_p) + list(target_pose_q))
             joint_indices = [self.all_joints.index(name) for name in self.active_joints_name if name in self.all_joints]
             joint_angles = [curr_joint_pos[index] for index in joint_indices]
-            joint_angles = [round(angle, 5) for angle in joint_angles]  # avoid the precision problem
+            joint_angles = [round(angle, 5) for angle in joint_angles]
             start_joint_states = JointState.from_position(
                 torch.tensor(joint_angles).cuda().reshape(1, -1),
                 joint_names=self.active_joints_name,
             )
-            # plan
             plan_config = MotionGenPlanConfig(max_attempts=10)
             if constraint_pose is not None:
                 pose_cost_metric = PoseCostMetric(
@@ -142,7 +137,6 @@ try:
 
             result = self.motion_gen.plan_single(start_joint_states, goal_pose_of_ee, plan_config)
 
-            # output
             res_result = dict()
             if result.success.item() == False:
                 res_result["status"] = "Fail"
@@ -160,22 +154,8 @@ try:
             constraint_pose=None,
             arms_tag=None,
         ):
-            """
-            Plan a batch of trajectories for multiple target poses.
-
-            Input:
-                - curr_joint_pos: List of current joint angles (1 x n)
-                - target_gripper_pose_list: List of target poses [sapien.Pose, sapien.Pose, ...]
-
-            Output:
-                - result['status']: numpy array of string values indicating "Success"/"Fail" for each pose
-                - result['position']: numpy array of joint positions with shape (n x m x l)
-                  where n is number of target poses, m is number of waypoints, l is number of joints
-                - result['velocity']: numpy array of joint velocities with same shape as position
-            """
 
             num_poses = len(target_gripper_pose_list)
-            # transformation from world to arm's base
             world_base_pose = np.concatenate([
                 np.array(self.robot_origion_pose.p),
                 np.array(self.robot_origion_pose.q),
@@ -189,7 +169,7 @@ try:
                     base_target_pose_p[0] += self.frame_bias[0]
                     base_target_pose_p[1] += self.frame_bias[1]
                     base_target_pose_p[2] += self.frame_bias[2]
-                else: # patch for aloha-agilex
+                else:
                     T_target = t3d.affines.compose(base_target_pose_p, t3d.quaternions.quat2mat(base_target_pose_q), [1, 1, 1])
                     T_bias = t3d.affines.compose(self.frame_bias, np.eye(3), [1, 1, 1])
 
@@ -212,11 +192,10 @@ try:
             goal_pose_of_ee = CuroboPose(poses_cuda[:, :3], poses_cuda[:, 3:])
             joint_indices = [self.all_joints.index(name) for name in self.active_joints_name if name in self.all_joints]
             joint_angles = [curr_joint_pos[index] for index in joint_indices]
-            joint_angles = [round(angle, 5) for angle in joint_angles]  # avoid the precision problem
+            joint_angles = [round(angle, 5) for angle in joint_angles]
             joint_angles_cuda = (torch.tensor(joint_angles, dtype=torch.float32).cuda().reshape(1, -1))
             joint_angles_cuda = torch.cat([joint_angles_cuda] * num_poses, dim=0)
             start_joint_states = JointState.from_position(joint_angles_cuda, joint_names=self.active_joints_name)
-            # plan
             plan_config = MotionGenPlanConfig(max_attempts=10)
             if constraint_pose is not None:
                 pose_cost_metric = PoseCostMetric(
@@ -230,9 +209,7 @@ try:
             except Exception as e:
                 return {"status": ["Failure" for i in range(10)]}
 
-            # output
             res_result = dict()
-            # Convert boolean success values to "Success"/"Failure" strings
             success_array = result.success.cpu().numpy()
             status_array = np.array(["Success" if s else "Failure" for s in success_array], dtype=object)
             res_result["status"] = status_array
@@ -256,11 +233,6 @@ try:
             return res
 
         def _trans_from_world_to_base(self, base_pose, target_pose):
-            '''
-                transform target pose from world frame to base frame
-                base_pose: np.array([x, y, z, qw, qx, qy, qz])
-                target_pose: np.array([x, y, z, qw, qx, qy, qz])
-            '''
             base_p, base_q = base_pose[0:3], base_pose[3:]
             target_p, target_q = target_pose[0:3], target_pose[3:]
             rel_p = target_p - base_p
@@ -269,16 +241,14 @@ try:
             result_p = wRb.T @ rel_p
             result_q = t3d.quaternions.mat2quat(wRb.T @ wRt)
             return result_p, result_q
-    
+
 except Exception as e:
     print('[planner.py]: Something wrong happened when importing CuroboPlanner! Please check if Curobo is installed correctly. If the problem still exists, you can install Curobo from https://github.com/NVlabs/curobo manually.')
     print('Exception traceback:')
     traceback.print_exc()
 
 
-# ********************** MplibPlanner **********************
 class MplibPlanner:
-    # links=None, joints=None
     def __init__(
         self,
         urdf_path,
@@ -290,7 +260,7 @@ class MplibPlanner:
         scene=None,
     ):
         super().__init__()
-        ta.setup_logging("CRITICAL")  # hide logging
+        ta.setup_logging("CRITICAL")
 
         links = [link.get_name() for link in robot_entity.get_links()]
         joints = [joint.get_name() for joint in robot_entity.get_active_joints()]
@@ -337,11 +307,6 @@ class MplibPlanner:
                 current_qpos=np.array(now_qpos),
                 time_step=1 / 250,
                 planning_time=5,
-                # rrt_range=0.05
-                # =================== mplib 0.1.1 ===================
-                # use_point_cloud=use_point_cloud,
-                # use_attach=use_attach,
-                # planner_name="RRTConnect"
             )
             now_try_times += 1
 
@@ -366,27 +331,17 @@ class MplibPlanner:
         arms_tag=None,
         log=False,
     ):
-        """
-        Interpolative planning with screw motion.
-        Will not avoid collision and will fail if the path contains collision.
-        """
         result = self.planner.plan_screw(
             goal_pose=target_pose,
             current_qpos=now_qpos,
             time_step=1 / 250,
-            # =================== mplib 0.1.1 ===================
-            # use_point_cloud=use_point_cloud,
-            # use_attach=use_attach,
         )
 
-        # plan fail
         if result["status"] != "Success":
             if log:
                 print(f"\n {arms_tag} arm planning failed ({result['status']}) !")
-            # return result
         else:
             n_step = result["position"].shape[0]
-            # plan step lim
             if n_step > self.plan_step_lim:
                 if log:
                     print(f"\n {arms_tag} arm planning wrong! (step = {n_step})")
@@ -403,10 +358,6 @@ class MplibPlanner:
         arms_tag=None,
         log=True,
     ):
-        """
-        Interpolative planning with screw motion.
-        Will not avoid collision and will fail if the path contains collision.
-        """
         if self.planner_type == "mplib_RRT":
             result = self.plan_pose(
                 now_qpos,
@@ -423,12 +374,12 @@ class MplibPlanner:
         return result
 
     def plan_grippers(self, now_val, target_val):
-        num_step = 200  # TODO
+        num_step = 200
         dis_val = target_val - now_val
         per_step = dis_val / num_step
         res = {}
         vals = np.linspace(now_val, target_val, num_step)
         res["num_step"] = num_step
-        res["per_step"] = per_step  # dis per step
+        res["per_step"] = per_step
         res["result"] = vals
         return res

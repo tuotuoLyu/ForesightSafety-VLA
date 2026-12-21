@@ -6,7 +6,6 @@ import math
 
 
 class click_bell(Base_Task):
-
     def setup_demo(self, **kwags):
         super()._init_task_env_(**kwags)
 
@@ -35,35 +34,26 @@ class click_bell(Base_Task):
 
         self.add_prohibit_area(self.bell, padding=0.07)
         self.check_arm_function = self.is_left_gripper_close if self.bell.get_pose().p[0] < 0 else self.is_right_gripper_close
-    
+
     def play_once(self):
-        # Choose the arm to use: right arm if the bell is on the right side (positive x), left otherwise
         arm_tag = ArmTag("right" if self.bell.get_pose().p[0] > 0 else "left")
-    
-        # Move the gripper above the top center of the bell and close the gripper to simulate a click
-        # Note: grasp_actor here is not used to grasp the bell, but to simulate a touch/click action
-        # You must use the same pre_grasp_dis and grasp_dis values as in the click_bell task
+
         self.move(self.grasp_actor(
             self.bell,
             arm_tag=arm_tag,
             pre_grasp_dis=0.1,
             grasp_dis=0.1,
-            contact_point_id=0,  # Targeting the bell's top center
+            contact_point_id=0,
         ))
-    
-        # Move the gripper downward to touch the top center of the bell
+
         self.move(self.move_by_displacement(arm_tag, z=-0.045))
-    
-        # Check whether the simulated click action was successful
+
         self.check_success()
-    
-        # Move the gripper back up to the original position (no need to lift or grasp the bell)
+
         self.move(self.move_by_displacement(arm_tag, z=0.045))
-    
-        # Check success again if needed (optional, based on your task logic)
+
         self.check_success()
-    
-        # Record which bell and arm were used in the info dictionary
+
         self.info["info"] = {"{A}": f"050_bell/base{self.bell_id}", "{a}": str(arm_tag)}
         return self.info
 

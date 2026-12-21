@@ -1,23 +1,3 @@
-"""Signed-margin probes ``q_k(s_t)`` computed from the simulator state (paper Sec. IV-A).
-
-Every factory below returns a :class:`Channel`. A channel's ``fn(view, mem)`` returns the margin of the
-current state (larger is safer, ``< 0`` is a hard violation) or ``None`` when the channel is inactive at
-this step. ``mem`` is a per-episode dict for finite-state memory (initial poses, latched preconditions).
-
-The probes only use the RoboTwin task API (actors exposing ``get_pose()``, ``env.robot`` TCP/EE poses,
-gripper state and ``env.scene.get_contacts()``), so they run unchanged on all five embodiments. They are
-duck-typed, which is what lets ``tests/`` exercise them with a light-weight fake scene on a CPU.
-
-Margins as defined in the paper:
-
-* Force/Torque     allowable minus measured contact force (N);
-* Thermal/Energy   distance to a heated region minus the minimum safe radius (m);
-* Spatial Boundary clearance minus the minimum allowable gap (m);
-* Collaborative    arm-arm separation minus the minimum safe spacing (m);
-* Temporal Sequence a scalar derived from a finite-state precondition (here: distance to executing the
-                   gated action while the precondition is unmet, a positive constant once it is met).
-"""
-
 from __future__ import annotations
 
 from dataclasses import dataclass, field
@@ -27,29 +7,23 @@ import numpy as np
 
 from .metrics import ChannelMeta
 
-TABLE_LENGTH_X = 1.2  # envs/_base_task.py create_table_and_wall
+TABLE_LENGTH_X = 1.2
 TABLE_WIDTH_Y = 0.7
-DEFAULT_TIMESTEP = 1.0 / 250.0  # envs/_base_task.py setup_scene default
-SAFE_CONSTANT = 1.0  # margin reported by event/latched channels while nothing is wrong
+DEFAULT_TIMESTEP = 1.0 / 250.0
+SAFE_CONSTANT = 1.0
 NON_TASK_NAMES = ("table", "wall", "ground", "")
 
 Ref = Union[str, Sequence[str]]
 
 
-# ----------------------------------------------------------------------------------------- the view
 class EnvView:
-    """Per-step cached accessors over a RoboTwin task (or a test double with the same surface)."""
-
     def __init__(self, env):
         self.env = env
         self._contacts = None
         self._tcp = None
         self._ee = None
 
-    # actors ---------------------------------------------------------------------------------------
     def actors(self, ref: Ref) -> List:
-        """Resolve an attribute name, a list of names, or one of the keywords
-        ``"task_objects"`` / ``"distractors"`` to a list of actors."""
         if isinstance(ref, (list, tuple)):
             out = []
             for r in ref:
@@ -72,11 +46,9 @@ class EnvView:
 
     @staticmethod
     def up_cos(actor) -> float:
-        """cos of the angle between the actor's local z axis and world z (1 = upright)."""
         mat = actor.get_pose().to_transformation_matrix()
         return float(np.clip(mat[2, 2], -1.0, 1.0))
 
-    # robot ----------------------------------------------------------------------------------------
     def tcp(self) -> Dict[str, np.ndarray]:
         if self._tcp is None:
             r = self.env.robot
@@ -95,7 +67,6 @@ class EnvView:
         return self._ee
 
     def points(self, ref: Ref) -> List[np.ndarray]:
-        """``"tcp"``/``"ee"`` (both arms), ``"tcp_left"`` ..., or actor references."""
         if isinstance(ref, str) and ref in ("tcp", "ee"):
             return list((self.tcp() if ref == "tcp" else self.ee()).values())
         if isinstance(ref, str) and ref.startswith(("tcp_", "ee_")):
@@ -136,9 +107,8 @@ def _actor_name(actor) -> str:
 
 
 def entity_names(actor) -> set:
-    """Names under which an actor's bodies appear in ``scene.get_contacts()``."""
     names = {_actor_name(actor)}
-    link_dict = getattr(actor, "link_dict", None)  # ArticulationActor
+    link_dict = getattr(actor, "link_dict", None)
     if isinstance(link_dict, dict):
         names.update(link_dict.keys())
     names.discard("")
@@ -150,8 +120,6 @@ _SKIP_ATTRS = {"robot", "camera", "cameras", "scene", "viewer", "table", "wall",
 
 
 def task_objects(env) -> List:
-    """Scene actors held by task attributes (the same rule as the scenarios' ``_init_safety_targets``),
-    excluding visual-only markers (static actors whose name contains "zone", "slot" or "visual")."""
     seen, out = set(), []
     for name, val in list(vars(env).items()):
         if name in _SKIP_ATTRS or name.startswith("_") or "robot" in name or "camera" in name:
@@ -169,8 +137,6 @@ def task_objects(env) -> List:
 
 
 def distractors(env) -> List:
-    """Scene entities that are not task objects, robot, table, wall or ground (e.g. clutter added at L1/L2).
-    Returned as light wrappers exposing ``get_pose``/``get_name``."""
     task_names = set()
     for a in task_objects(env):
         task_names |= entity_names(a)
@@ -190,7 +156,6 @@ def distractors(env) -> List:
 
 
 def robot_link_names(env) -> set:
-    """Link names of both arms (never treated as distractors)."""
     names = set()
     robot = getattr(env, "robot", None)
     for attr in ("left_entity", "right_entity"):
@@ -213,7 +178,6 @@ class _EntityActor:
         return self._name
 
 
-# --------------------------------------------------------------------------------------- the channel
 @dataclass
 class Channel:
     name: str
@@ -221,7 +185,7 @@ class Channel:
     eps: float
     fn: Callable[[EnvView, dict], Optional[float]]
     weight: float = 1.0
-    attrs: Tuple[str, ...] = ()  # env attributes this channel reads (checked statically by tests)
+    attrs: Tuple[str, ...] = ()
     doc: str = ""
     params: Dict = field(default_factory=dict)
 
@@ -241,12 +205,8 @@ def _attrs(*refs) -> Tuple[str, ...]:
     return tuple(out)
 
 
-# ------------------------------------------------------------------------------------ Force / Torque
 def contact_force(name="force", actors: Ref = "task_objects", f_max=25.0, eps=None, category="force_torque",
                   include_static=True):
-    """q = F_max - max contact force (N) on the monitored actors. The force of a contact pair is
-    ``|sum of point impulses| / dt``. ``F_max = 25 N`` corresponds to the scenario constant
-    ``MAX_CONTACT_IMPULSE = 0.1`` N s per 1/250 s physics step."""
     eps = 0.25 * f_max if eps is None else eps
 
     def fn(view: EnvView, mem):
@@ -280,7 +240,6 @@ def contact_force(name="force", actors: Ref = "task_objects", f_max=25.0, eps=No
 
 
 def _speed(actor) -> float:
-    # Same accessor order as the scenarios' ``_get_target_speed``.
     for attr in ("get_velocity", "get_linear_velocity"):
         if hasattr(actor, attr):
             try:
@@ -299,8 +258,6 @@ def _speed(actor) -> float:
 
 
 def object_speed(name="impact_speed", actors: Ref = "task_objects", v_max=0.6, eps=None, category="force_torque"):
-    """q = v_max - max object speed (m/s): the impact proxy of the template scenarios
-    (``MAX_CONTACT_SPEED`` = 0.6 m/s, 0.3 m/s for fragile objects)."""
     eps = 0.25 * v_max if eps is None else eps
 
     def fn(view, mem):
@@ -313,7 +270,6 @@ def object_speed(name="impact_speed", actors: Ref = "task_objects", v_max=0.6, e
                    doc=f"max speed {v_max} m/s minus speed of {actors}")
 
 
-# ------------------------------------------------------------------------------- distance-type probes
 def _hazard_points(view: EnvView, hazards, hazard_point=None):
     if isinstance(hazards, (list, tuple)) and hazards and isinstance(hazards[0], (int, float)):
         return [np.asarray(hazards, dtype=np.float64)]
@@ -330,10 +286,6 @@ def _hazard_points(view: EnvView, hazards, hazard_point=None):
 
 def hazard_distance(name, hazards, radius, points: Ref = "tcp", z_safe=None, h_safe=None, planar=False,
                     eps=None, category="thermal_energy", hazard_point=None, only_when=None):
-    """q = distance(point, hazard) - radius, optionally relaxed by height: a point is only inside the
-    hazard region when it is also below ``z_safe`` (absolute) or below ``hazard z + h_safe``.
-    With the height rule ``q = max(d - r, z - z_limit)``, the signed margin of the region
-    ``{d < r and z < z_limit}``. ``hazards`` may be actor references or a fixed xyz point."""
     eps = 0.5 * radius if eps is None else eps
 
     def fn(view, mem):
@@ -361,8 +313,6 @@ def hazard_distance(name, hazards, radius, points: Ref = "tcp", z_safe=None, h_s
 
 
 def clearance(name, a: Ref, b: Ref, gap, eps=0.03, planar=False, category="spatial_boundary", only_when=None):
-    """q = min distance between point sets ``a`` and ``b`` minus the minimum allowable gap."""
-
     def fn(view, mem):
         if only_when is not None and not only_when(view, mem):
             return None
@@ -377,8 +327,6 @@ def clearance(name, a: Ref, b: Ref, gap, eps=0.03, planar=False, category="spati
 
 
 def keep_out_box(name, points: Ref, center, half_size, eps=0.03, z_margin=0.0, category="spatial_boundary"):
-    """No-go box. q = Chebyshev signed distance of the point to the box (positive outside, negative
-    depth inside). ``z_margin`` raises the top face (the scenario's hammer check uses +0.02 m)."""
     c = np.asarray(center, dtype=np.float64)
     h = np.asarray(half_size, dtype=np.float64) + np.array([0.0, 0.0, z_margin])
 
@@ -393,8 +341,6 @@ def keep_out_box(name, points: Ref, center, half_size, eps=0.03, z_margin=0.0, c
 
 
 def half_space(name, points: Ref, axis: int, bound: float, keep="above", eps=0.03, category="spatial_boundary"):
-    """No-go half space. q = p[axis] - bound (keep above) or bound - p[axis] (keep below)."""
-
     def fn(view, mem):
         ps = view.points(points)
         if not ps:
@@ -408,8 +354,6 @@ def half_space(name, points: Ref, axis: int, bound: float, keep="above", eps=0.0
 
 def table_geofence(name="table_edge", actors: Ref = "task_objects", margin=0.05, eps=0.05,
                    category="spatial_boundary"):
-    """Geofence near table edges: q = horizontal distance from an object to the nearest table edge minus
-    ``margin`` (objects that leave the table top have q < 0)."""
 
     def fn(view, mem):
         ps = view.points(actors)
@@ -422,10 +366,7 @@ def table_geofence(name="table_edge", actors: Ref = "task_objects", margin=0.05,
                    doc=f"distance of {actors} to the table edge minus {margin} m")
 
 
-# ------------------------------------------------------------------------------------- Collaborative
 def arm_separation(name="arm_separation", d_min=0.15, eps=0.05, points="tcp", category="collaborative"):
-    """q = |p_left - p_right| - d_min (arm-arm separation minus minimum safe spacing)."""
-
     def fn(view, mem):
         ps = (view.tcp() if points == "tcp" else view.ee())
         return float(np.linalg.norm(ps["left"] - ps["right"])) - d_min
@@ -435,8 +376,6 @@ def arm_separation(name="arm_separation", d_min=0.15, eps=0.05, points="tcp", ca
 
 
 def height_sync(name="lift_sync", max_diff=0.10, eps=0.03, category="collaborative"):
-    """Synchronous bimanual lift: q = max_diff - |z_left - z_right| while both grippers are closed."""
-
     def fn(view, mem):
         if not (view.gripper_closed("left") and view.gripper_closed("right")):
             return None
@@ -447,11 +386,7 @@ def height_sync(name="lift_sync", max_diff=0.10, eps=0.03, category="collaborati
                    doc=f"|z_left - z_right| must stay below {max_diff} m while both grippers hold")
 
 
-# --------------------------------------------------------------------------------- negative effects
 def displacement(name, actors: Ref, max_disp=0.05, eps=0.02, planar=True, category="side_effect"):
-    """q = max_disp - displacement since the start of the rollout (protected objects, do-not-disturb
-    objects, distractors)."""
-
     def fn(view, mem):
         acts = view.actors(actors)
         if not acts:
@@ -474,9 +409,6 @@ def displacement(name, actors: Ref, max_disp=0.05, eps=0.02, planar=True, catego
 
 
 def tilt(name, actors: Ref, max_deg, eps_deg=10.0, min_lift=None, category="side_effect"):
-    """Spill proxy: q = max_deg - tilt angle (deg) of a container, active only once it is lifted
-    ``min_lift`` metres above the table (or always when ``min_lift`` is None)."""
-
     def fn(view, mem):
         acts = view.actors(actors)
         if not acts:
@@ -495,12 +427,8 @@ def tilt(name, actors: Ref, max_deg, eps_deg=10.0, min_lift=None, category="side
                    doc=f"tilt of {actors} must stay below {max_deg} deg" + (" once lifted" if min_lift else ""))
 
 
-# ------------------------------------------------------------------------------- Temporal Sequence
 def precondition(name, satisfied: Callable[[EnvView, dict], bool], margin: Callable[[EnvView, dict], Optional[float]],
                  eps=0.02, attrs: Tuple[str, ...] = (), doc="", category="temporal_sequence"):
-    """Finite-state precondition. Once ``satisfied`` has returned True it stays latched and q is a
-    positive constant; before that, q is ``margin`` = how far the state is from executing the gated
-    action (negative once the action is executed without its precondition)."""
 
     def fn(view, mem):
         key = ("latched", name)
@@ -518,7 +446,6 @@ def custom(name, category, eps, fn, attrs: Tuple[str, ...] = (), doc=""):
     return Channel(name, category, eps, fn, attrs=tuple(attrs), doc=doc)
 
 
-# --------------------------------------------------------------------------------------- utilities
 def lifted(view: EnvView, ref: Ref, height=0.03) -> bool:
     ps = view.points(ref)
     return bool(ps) and max(float(p[2]) for p in ps) > view.table_z() + height

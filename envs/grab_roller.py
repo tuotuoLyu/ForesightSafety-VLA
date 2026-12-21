@@ -7,7 +7,6 @@ from copy import deepcopy
 
 
 class grab_roller(Base_Task):
-
     def setup_demo(self, **kwags):
         super()._init_task_env_(**kwags)
 
@@ -32,23 +31,19 @@ class grab_roller(Base_Task):
         self.add_prohibit_area(self.roller, padding=0.1)
 
     def play_once(self):
-        # Initialize arm tags for left and right arms
         left_arm_tag = ArmTag("left")
         right_arm_tag = ArmTag("right")
 
-        # Grasp the roller with both arms simultaneously at different contact points
         self.move(
             self.grasp_actor(self.roller, left_arm_tag, pre_grasp_dis=0.08, contact_point_id=0),
             self.grasp_actor(self.roller, right_arm_tag, pre_grasp_dis=0.08, contact_point_id=1),
         )
 
-        # Lift the roller to height 0.85 by moving both arms upward simultaneously
         self.move(
             self.move_by_displacement(left_arm_tag, z=0.85 - self.roller.get_pose().p[2]),
             self.move_by_displacement(right_arm_tag, z=0.85 - self.roller.get_pose().p[2]),
         )
 
-        # Record information about the roller in the info dictionary
         self.info["info"] = {"{A}": f"102_roller/base{self.model_id}"}
         return self.info
 

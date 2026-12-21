@@ -4,7 +4,6 @@ from ._GLOBAL_CONFIGS import *
 
 
 class scan_object(Base_Task):
-
     def setup_demo(self, **kwags):
         super()._init_task_env_(**kwags)
 
@@ -58,7 +57,6 @@ class scan_object(Base_Task):
         scanner_arm_tag = ArmTag("left" if self.scanner.get_pose().p[0] < 0 else "right")
         object_arm_tag = scanner_arm_tag.opposite
 
-        # Move the scanner and object to the gripper
         self.move(
             self.grasp_actor(self.scanner, arm_tag=scanner_arm_tag, pre_grasp_dis=0.08),
             self.grasp_actor(self.object, arm_tag=object_arm_tag, pre_grasp_dis=0.08),
@@ -67,7 +65,6 @@ class scan_object(Base_Task):
             self.move_by_displacement(arm_tag=scanner_arm_tag, x=0.05 if scanner_arm_tag == "right" else -0.05, z=0.13),
             self.move_by_displacement(arm_tag=object_arm_tag, x=0.05 if object_arm_tag == "right" else -0.05, z=0.13),
         )
-        # Get object target pose and place the object
         object_target_pose = (self.right_object_target_pose
                               if object_arm_tag == "right" else self.left_object_target_pose)
         self.move(
@@ -80,7 +77,6 @@ class scan_object(Base_Task):
                 is_open=False,
             ))
 
-        # Move the scanner to align with the object
         self.move(
             self.place_actor(
                 self.scanner,

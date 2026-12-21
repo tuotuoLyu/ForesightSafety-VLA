@@ -5,7 +5,6 @@ from ._GLOBAL_CONFIGS import *
 
 
 class hanging_mug(Base_Task):
-
     def setup_demo(self, is_test=False, **kwags):
         super()._init_task_env_(**kwags)
 
@@ -39,15 +38,12 @@ class hanging_mug(Base_Task):
         self.middle_pos = [0.0, -0.15, 0.75, 1, 0, 0, 0]
 
     def play_once(self):
-        # Initialize arm tags for grasping and hanging
         grasp_arm_tag = ArmTag("left")
         hang_arm_tag = ArmTag("right")
 
-        # Move the grasping arm to the mug's position and grasp it
         self.move(self.grasp_actor(self.mug, arm_tag=grasp_arm_tag, pre_grasp_dis=0.05))
         self.move(self.move_by_displacement(arm_tag=grasp_arm_tag, z=0.08))
 
-        # Move the grasping arm to a middle position before hanging
         self.move(
             self.place_actor(self.mug,
                              arm_tag=grasp_arm_tag,
@@ -57,14 +53,11 @@ class hanging_mug(Base_Task):
                              constrain="free"))
         self.move(self.move_by_displacement(arm_tag=grasp_arm_tag, z=0.1))
 
-        # Grasp the mug with the hanging arm, and move the grasping arm back to its origin
         self.move(self.back_to_origin(grasp_arm_tag),
                   self.grasp_actor(self.mug, arm_tag=hang_arm_tag, pre_grasp_dis=0.05))
         self.move(self.move_by_displacement(arm_tag=hang_arm_tag, z=0.1, quat=GRASP_DIRECTION_DIC['front']))
 
-        # Target pose for hanging the mug is the functional point of the rack
         target_pose = self.rack.get_functional_point(0)
-        # Move the hanging arm to the target pose and hang the mug
         self.move(
             self.place_actor(self.mug,
                              arm_tag=hang_arm_tag,

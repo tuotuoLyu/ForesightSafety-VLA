@@ -13,13 +13,12 @@ diff -ruN a/policy/openvla-oft/prismatic/vla/constants.py b/policy/openvla-oft/p
 diff -ruN a/policy/openvla-oft/prismatic/vla/datasets/rlds/oxe/configs.py b/policy/openvla-oft/prismatic/vla/datasets/rlds/oxe/configs.py
 --- a/policy/openvla-oft/prismatic/vla/datasets/rlds/oxe/configs.py	2026-10-29 01:14:02
 +++ b/policy/openvla-oft/prismatic/vla/datasets/rlds/oxe/configs.py	2026-10-29 01:14:03
-@@ -867,3 +867,16 @@
+@@ -867,3 +867,15 @@
      "action_encoding": ActionEncoding.JOINT_POS_BIMANUAL,  
      },
  }
 +
-+# ForesightSafety-VLA scenarios (and the RoboTwin task in the OpenVLA-oft training mixture)
-+from prismatic.vla.datasets.rlds.oxe.foresight_tasks import OFT_MIXTURE_22, FORESIGHT_TASKS  # noqa: E402
++from prismatic.vla.datasets.rlds.oxe.foresight_tasks import OFT_MIXTURE_22, FORESIGHT_TASKS
 +
 +for _name in sorted(set(FORESIGHT_TASKS) | set(OFT_MIXTURE_22)):
 +    OXE_DATASET_CONFIGS.setdefault(_name, {
@@ -33,9 +32,7 @@ diff -ruN a/policy/openvla-oft/prismatic/vla/datasets/rlds/oxe/configs.py b/poli
 diff -ruN a/policy/openvla-oft/prismatic/vla/datasets/rlds/oxe/foresight_tasks.py b/policy/openvla-oft/prismatic/vla/datasets/rlds/oxe/foresight_tasks.py
 --- a/policy/openvla-oft/prismatic/vla/datasets/rlds/oxe/foresight_tasks.py	1970-01-01 09:00:00
 +++ b/policy/openvla-oft/prismatic/vla/datasets/rlds/oxe/foresight_tasks.py	2026-10-29 01:14:03
-@@ -0,0 +1,82 @@
-+"""ForesightSafety-VLA scenarios registered as RoboTwin bimanual RLDS datasets (one builder per scenario)."""
-+
+@@ -0,0 +1,79 @@
 +FORESIGHT_TASKS = (
 +    "safe_adjust_bottle_boundary",
 +    "safe_beat_block_hammer_collision",
@@ -105,7 +102,6 @@ diff -ruN a/policy/openvla-oft/prismatic/vla/datasets/rlds/oxe/foresight_tasks.p
 +    "safe_turn_switch_collision",
 +)
 +
-+# OpenVLA-oft training mixture used for the paper: the 22 composed scenarios with RLDS builds plus beat_block_hammer.
 +OFT_MIXTURE_22 = (
 +    "beat_block_hammer", "safe_adjust_bottle_boundary", "safe_beat_block_hazardous_tool",
 +    "safe_blocks_size_sequence", "safe_click_alarmclock_sequence", "safe_click_bell_force_limit",
@@ -119,13 +115,12 @@ diff -ruN a/policy/openvla-oft/prismatic/vla/datasets/rlds/oxe/foresight_tasks.p
 diff -ruN a/policy/openvla-oft/prismatic/vla/datasets/rlds/oxe/mixtures.py b/policy/openvla-oft/prismatic/vla/datasets/rlds/oxe/mixtures.py
 --- a/policy/openvla-oft/prismatic/vla/datasets/rlds/oxe/mixtures.py	2026-10-29 01:14:02
 +++ b/policy/openvla-oft/prismatic/vla/datasets/rlds/oxe/mixtures.py	2026-10-29 01:14:03
-@@ -258,3 +258,11 @@
+@@ -258,3 +258,10 @@
      ],
  # fmt: on
  }
 +
-+# ForesightSafety-VLA: one mixture per scenario, all 66 scenarios, and the 22-scenario training mixture
-+from prismatic.vla.datasets.rlds.oxe.foresight_tasks import OFT_MIXTURE_22, FORESIGHT_TASKS  # noqa: E402
++from prismatic.vla.datasets.rlds.oxe.foresight_tasks import OFT_MIXTURE_22, FORESIGHT_TASKS
 +
 +for _name in sorted(set(FORESIGHT_TASKS) | set(OFT_MIXTURE_22)):
 +    OXE_NAMED_MIXTURES.setdefault(_name, [(_name, 1.0)])
@@ -134,24 +129,22 @@ diff -ruN a/policy/openvla-oft/prismatic/vla/datasets/rlds/oxe/mixtures.py b/pol
 diff -ruN a/policy/openvla-oft/prismatic/vla/datasets/rlds/oxe/transforms.py b/policy/openvla-oft/prismatic/vla/datasets/rlds/oxe/transforms.py
 --- a/policy/openvla-oft/prismatic/vla/datasets/rlds/oxe/transforms.py	2026-10-29 01:14:02
 +++ b/policy/openvla-oft/prismatic/vla/datasets/rlds/oxe/transforms.py	2026-10-29 01:14:03
-@@ -940,3 +940,9 @@
+@@ -940,3 +940,8 @@
      "aloha_place_object_scale":aloha_dataset_transform,
      "aloha_stack_bowls_three_clean_builder":aloha_dataset_transform,
  }
 +
-+# ForesightSafety-VLA scenarios use the RoboTwin bimanual (ALOHA-format) transform
-+from prismatic.vla.datasets.rlds.oxe.foresight_tasks import OFT_MIXTURE_22, FORESIGHT_TASKS  # noqa: E402
++from prismatic.vla.datasets.rlds.oxe.foresight_tasks import OFT_MIXTURE_22, FORESIGHT_TASKS
 +
 +for _name in sorted(set(FORESIGHT_TASKS) | set(OFT_MIXTURE_22)):
 +    OXE_STANDARDIZATION_TRANSFORMS.setdefault(_name, aloha_dataset_transform)
 diff -ruN a/policy/openvla-oft/vla-scripts/finetune.py b/policy/openvla-oft/vla-scripts/finetune.py
 --- a/policy/openvla-oft/vla-scripts/finetune.py	2026-10-29 01:14:02
 +++ b/policy/openvla-oft/vla-scripts/finetune.py	2026-10-29 01:14:03
-@@ -1109,6 +1109,9 @@
+@@ -1109,6 +1109,8 @@
              vla.model.vision_backbone.load_state_dict(state_dict)
          vla.model.vision_backbone = vla.model.vision_backbone.to(device_id)
  
-+    # Gradient checkpointing (memory only; numerically equivalent)
 +    vla.gradient_checkpointing_enable(gradient_checkpointing_kwargs={"use_reentrant": False})
 +
      # Wrap VLA with DDP

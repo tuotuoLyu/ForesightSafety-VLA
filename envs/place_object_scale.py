@@ -8,7 +8,6 @@ import numpy as np
 
 
 class place_object_scale(Base_Task):
-
     def setup_demo(self, **kwags):
         super()._init_task_env_(**kwags)
 
@@ -98,17 +97,12 @@ class place_object_scale(Base_Task):
         self.add_prohibit_area(self.scale, padding=0.05)
 
     def play_once(self):
-        # Determine which arm to use based on object's x position (right if positive, left if negative)
         self.arm_tag = ArmTag("right" if self.object.get_pose().p[0] > 0 else "left")
 
-        # Grasp the object with the selected arm
         self.move(self.grasp_actor(self.object, arm_tag=self.arm_tag))
 
-        # Lift the object up by 0.15 meters in z-axis
         self.move(self.move_by_displacement(arm_tag=self.arm_tag, z=0.15))
 
-        # Place the object on the scale's functional point with free constraint,
-        # using pre-placement distance of 0.05m and final placement distance of 0.005m
         self.move(
             self.place_actor(
                 self.object,
@@ -119,7 +113,6 @@ class place_object_scale(Base_Task):
                 dis=0.005,
             ))
 
-        # Record information about the objects and arm used for the task
         self.info["info"] = {
             "{A}": f"072_electronicscale/base{self.scale_id}",
             "{B}": f"{self.selected_modelname}/base{self.selected_model_id}",

@@ -21,20 +21,8 @@ PI = np.pi
 
 
 class ModelLoader:
-    """Class responsible for loading 3D models from files."""
-
     @staticmethod
     def load_from_glb(file_path: str) -> trimesh.Scene:
-        """
-        Load a 3D model from a GLB file.
-        Args:
-            file_path: Path to the .glb file
-        Returns:
-            trimesh.Scene object containing the model
-        Raises:
-            FileNotFoundError: If the file doesn't exist
-            ValueError: If the file can't be loaded as a GLB
-        """
         if not os.path.exists(file_path):
             raise FileNotFoundError(f"Model file not found: {file_path}")
         try:
@@ -46,15 +34,7 @@ class ModelLoader:
 
 
 class BoundingBox:
-    """Class for creating and manipulating bounding boxes around 3D models."""
-
     def __init__(self, scene: trimesh.Scene, scale_factor: float = 1.0):
-        """
-        Initialize BoundingBox with a scene.
-        Args:
-            scene: trimesh.Scene object
-            scale_factor: Factor to scale the bounding box by
-        """
         self.scene = scene
         self.centroid = scene.centroid
         self.bounds = scene.bounds
@@ -62,11 +42,6 @@ class BoundingBox:
         self.min_bound, self.max_bound = self._calculate_scaled_bounds()
 
     def _calculate_scaled_bounds(self) -> Tuple[np.ndarray, np.ndarray]:
-        """
-        Calculate the scaled bounds of the bounding box.
-        Returns:
-            Tuple of (min_bound, max_bound) arrays
-        """
         min_bound, max_bound = self.bounds
         original_half_size = (max_bound - min_bound) / 2.0
         scaled_half_size = original_half_size * self.scale_factor
@@ -75,11 +50,6 @@ class BoundingBox:
         return scaled_min_bound, scaled_max_bound
 
     def add_to_scene(self) -> trimesh.Scene:
-        """
-        Add bounding box visualization to the scene.
-        Returns:
-            Updated scene with bounding box
-        """
         corners = np.array([
             [self.min_bound[0], self.min_bound[1], self.min_bound[2]],
             [self.max_bound[0], self.min_bound[1], self.min_bound[2]],
@@ -111,11 +81,6 @@ class BoundingBox:
         return self.scene
 
     def calculate_face_centers(self) -> List[Tuple[float, float, float]]:
-        """
-        Calculate the center points of each face of the bounding box.
-        Returns:
-            List of face center coordinates
-        """
         return [
             (
                 self.min_bound[0],
@@ -151,15 +116,7 @@ class BoundingBox:
 
 
 class VisualElements:
-    """Class for creating visual elements like arrows and markers for scene visualization."""
-
     def __init__(self, scene: trimesh.Scene, bounding_box: BoundingBox):
-        """
-        Initialize VisualElements with a scene and bounding box.
-        Args:
-            scene: trimesh.Scene object
-            bounding_box: BoundingBox object
-        """
         self.scene = scene
         self.bounding_box = bounding_box
         self.face_colors = [
@@ -178,15 +135,6 @@ class VisualElements:
         end_point: Tuple[float, float, float],
         color: List[int],
     ) -> Optional[trimesh.Trimesh]:
-        """
-        Create an arrow pointing from start_point to end_point.
-        Args:
-            start_point: Starting coordinates of the arrow
-            end_point: Ending coordinates of the arrow
-            color: RGBA color for the arrow
-        Returns:
-            Arrow mesh or None if creation fails
-        """
         direction = np.array(end_point) - np.array(start_point)
         distance = np.linalg.norm(direction)
         if distance <= 0:
@@ -226,11 +174,6 @@ class VisualElements:
         return arrow
 
     def add_face_arrows(self) -> trimesh.Scene:
-        """
-        Add arrows pointing from each face center to the centroid.
-        Returns:
-            Updated scene with face arrows
-        """
         face_centers = self.bounding_box.calculate_face_centers()
         centroid = self.bounding_box.centroid
         for i, center in enumerate(face_centers):
@@ -240,11 +183,6 @@ class VisualElements:
         return self.scene
 
     def add_centroid_marker(self) -> trimesh.Scene:
-        """
-        Add a marker for the centroid.
-        Returns:
-            Updated scene with centroid marker
-        """
         box_size = np.linalg.norm(self.bounding_box.max_bound - self.bounding_box.min_bound)
         radius = 0.015 * box_size
         centroid_sphere = trimesh.primitives.Sphere(radius=radius, center=self.bounding_box.centroid)
@@ -254,14 +192,7 @@ class VisualElements:
 
 
 class SceneRenderer:
-    """Class for rendering 3D scenes to images."""
-
     def __init__(self, scene: trimesh.Scene):
-        """
-        Initialize SceneRenderer with a scene.
-        Args:
-            scene: trimesh.Scene object to render
-        """
         self.scene = scene
 
     def render_image(
@@ -269,14 +200,6 @@ class SceneRenderer:
             resolution: Tuple[int, int] = (1024, 1024),
             output_path: str = "object.png",
     ) -> str:
-        """
-        Render the scene and save the image.
-        Args:
-            resolution: Tuple of (width, height) for the output image
-            output_path: Path to save the rendered image
-        Returns:
-            Path to the saved image
-        """
         try:
             png = self.scene.save_image(resolution=resolution, visible=True)
             with open(output_path, "wb") as f:
@@ -292,15 +215,6 @@ class SceneRenderer:
             resolution: Tuple[int, int] = (1024, 1024),
             output_path: str = "object.png",
     ) -> str:
-        """
-        Render the scene from a specific camera position.
-        Args:
-            camera_position: Position of the camera
-            resolution: Tuple of (width, height) for the output image
-            output_path: Path to save the rendered image
-        Returns:
-            Path to the saved image
-        """
         view_scene = self.scene.copy()
         centroid = view_scene.centroid
         camera_target = centroid
@@ -344,17 +258,6 @@ class SceneRenderer:
         output_path: str = "object.png",
         return_png: bool = False,
     ) -> Union[str, bytes]:
-        """
-        Render the scene from a specific camera position pointing in a specific direction.
-        Args:
-            camera_position: Position of the camera
-            camera_direction: Direction vector the camera is pointing (not normalized)
-            resolution: Tuple of (width, height) for the output image
-            output_path: Path to save the rendered image
-            return_png: If True, return the PNG data instead of saving to file
-        Returns:
-            Path to the saved image or PNG data as bytes if return_png=True
-        """
         view_scene = self.scene.copy()
         forward = np.array(camera_direction)
         distance = np.linalg.norm(forward)
@@ -393,8 +296,6 @@ class SceneRenderer:
 
 
 class GLBRenderer:
-    """Class that combines all functionality to render images from GLB files."""
-
     @staticmethod
     def render_single_view(
         file_path: str,
@@ -403,17 +304,6 @@ class GLBRenderer:
         show_arrows: bool = False,
         output_path: str = "object.png",
     ) -> str:
-        """
-        Render a single view of a GLB model with visualization elements.
-        Args:
-            file_path: Path to the .glb file
-            resolution: Tuple of (width, height) for the output image
-            show_bounds: Whether to show bounding box
-            show_arrows: Whether to show arrows and centroid marker
-            output_path: Path to save the rendered image
-        Returns:
-            Path to the saved image
-        """
         try:
             scene = ModelLoader.load_from_glb(file_path)
             if show_bounds or show_arrows:
@@ -442,17 +332,6 @@ class GLBRenderer:
         show_bounds: bool = False,
         show_arrows: bool = False,
     ) -> List[str]:
-        """
-        Render six orthogonal views of a GLB model.
-        Args:
-            file_path: Path to the .glb file
-            resolution: Tuple of (width, height) for the output images
-            output_prefix: Prefix for output image filenames
-            show_bounds: Whether to show bounding box
-            show_arrows: Whether to show arrows and centroid marker
-        Returns:
-            List of paths to the saved images
-        """
         try:
             scene = ModelLoader.load_from_glb(file_path)
             scale_factor = 1.0 if show_bounds else 8.0
@@ -485,16 +364,6 @@ class GLBRenderer:
             resolution: Tuple[int, int] = (1024, 1024),
             output_prefix: str = "arrow_view",
     ) -> List[str]:
-        """
-        Render views from arbitrary camera positions and directions.
-        Args:
-            file_path: Path to the .glb file
-            arrow_positions_and_directions: List of (position, direction) tuples
-            resolution: Tuple of (width, height) for the output images
-            output_prefix: Prefix for output image filenames
-        Returns:
-            List of paths to the saved images
-        """
         try:
             scene = ModelLoader.load_from_glb(file_path)
             image_paths = []
@@ -517,17 +386,6 @@ class GLBRenderer:
         show_bounds: bool = False,
         show_arrows: bool = False,
     ) -> List[str]:
-        """
-        Render six views using calculated arrow positions and directions.
-        Args:
-            file_path: Path to the .glb file
-            resolution: Tuple of (width, height) for the output images
-            output_prefix: Prefix for output image filenames
-            show_bounds: Whether to show bounding box
-            show_arrows: Whether to show arrows and centroid marker
-        Returns:
-            List of paths to the saved images
-        """
         try:
             scene = ModelLoader.load_from_glb(file_path)
             scale_factor = 1.0 if show_bounds else 8.0
@@ -556,13 +414,6 @@ class GLBRenderer:
     @staticmethod
     def calculate_six_arrows(
         scene: trimesh.Scene, ) -> List[Tuple[Tuple[float, float, float], Tuple[float, float, float]]]:
-        """
-        Calculate six camera positions and directions based on the scene's bounding box.
-        Args:
-            scene: The 3D scene
-        Returns:
-            List of (position, direction) tuples for camera placement
-        """
         bbox = BoundingBox(scene)
         centroid = bbox.centroid
         face_centers = bbox.calculate_face_centers()
@@ -583,20 +434,6 @@ class GLBRenderer:
         show_bounds: bool = False,
         return_png: bool = False,
     ) -> Union[str, bytes]:
-        """
-        Render a view from a specified position in the Polaris system,
-        with camera direction calculated as position-to-centroid vector.
-        Args:
-            file_path: Path to the .glb file
-            position: Camera position in the Polaris system
-            resolution: Tuple of (width, height) for the output image
-            output_path: Path to save the rendered image
-            distance_factor: Factor to multiply the bounding box diagonal length by to determine camera distance
-            show_bounds: Whether to show bounding box
-            return_png: If True, return the PNG data instead of saving to file
-        Returns:
-            Path to the saved image or PNG data as bytes if return_png=True
-        """
         try:
             scene = ModelLoader.load_from_glb(file_path)
             bbox = BoundingBox(scene)
@@ -641,18 +478,6 @@ class GLBRenderer:
         show_bounds: bool = False,
         return_paths: bool = True,
     ) -> Union[List[str], List[bytes]]:
-        """
-        Render six orthogonal views using the polaris position approach.
-        Args:
-            file_path: Path to the .glb file
-            resolution: Tuple of (width, height) for the output images
-            output_prefix: Prefix for output image filenames
-            distance_factor: Factor to multiply the bounding box diagonal length to determine camera distance
-            show_bounds: Whether to show bounding box
-            return_paths: If True, return file paths, otherwise return in-memory PNG data
-        Returns:
-            List of paths to the saved images or list of PNG data as bytes if return_paths=False
-        """
         try:
             scene = ModelLoader.load_from_glb(file_path)
             bbox = BoundingBox(scene)
@@ -679,14 +504,6 @@ class GLBRenderer:
 
 def rotate_camera_positions(positions: List[Tuple[float, float, float]],
                             centroid: Tuple[float, float, float]) -> List[Tuple[float, float, float]]:
-    """
-    Rotate a set of camera positions around the centroid by a random angle between 10-30 degrees.
-    Args:
-        positions: List of camera positions
-        centroid: Center point to rotate around
-    Returns:
-        List of rotated camera positions
-    """
     angle_x = np.radians(random.uniform(10, 30))
     angle_y = angle_x
     angle_z = angle_x
@@ -718,16 +535,6 @@ def rotate_camera_positions(positions: List[Tuple[float, float, float]],
 
 
 def get_image_from_glb(glb_path: str) -> str:
-    """
-    Generate six views from the GLB file, with the orthogonal camera framework rotated by a random angle,
-    and return a combined image as a single base64-encoded string.
-    Args:
-        glb_path: Path to the .glb file
-        standard_view_num: Ignored - always generates six views
-        rand_view_num: Ignored - no random views are generated
-    Returns:
-        Single base64-encoded PNG image as string containing all six views combined in a grid
-    """
     temp_dir = os.path.dirname(glb_path)
     if not temp_dir:
         temp_dir = "."
@@ -792,8 +599,6 @@ def get_image_from_glb(glb_path: str) -> str:
 
 
 def main():
-    """Main function to parse arguments and call appropriate renderer."""
-
     parser = argparse.ArgumentParser(description="Generate images from GLB files")
     parser.add_argument("file_path", help="Path to the .glb file")
     parser.add_argument("-s", "--six-views", action="store_true", help="Generate six orthogonal views")

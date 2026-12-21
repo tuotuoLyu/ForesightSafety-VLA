@@ -5,7 +5,6 @@ import glob
 
 
 class place_bread_skillet(Base_Task):
-
     def setup_demo(self, **kwags):
         super()._init_task_env_(**kwags, table_static=False)
 
@@ -59,41 +58,32 @@ class place_bread_skillet(Base_Task):
         self.add_prohibit_area(self.skillet, padding=0.05)
 
     def play_once(self):
-        # Determine which arm to use based on skillet position (right if on positive x, left otherwise)
         arm_tag = ArmTag("right" if self.skillet.get_pose().p[0] > 0 else "left")
 
-        # Grasp the skillet and bread simultaneously with dual arms
         self.move(
             self.grasp_actor(self.skillet, arm_tag=arm_tag, pre_grasp_dis=0.07, gripper_pos=0),
             self.grasp_actor(self.bread, arm_tag=arm_tag.opposite, pre_grasp_dis=0.07, gripper_pos=0),
         )
 
-        # Lift both arms
         self.move(
             self.move_by_displacement(arm_tag=arm_tag, z=0.1, move_axis="arm"),
             self.move_by_displacement(arm_tag=arm_tag.opposite, z=0.1),
         )
 
-        # Define a custom target pose for the skillet based on its side (left or right)
         target_pose = self.get_arm_pose(arm_tag=arm_tag)
         if arm_tag == "left":
-            # Set specific position and orientation for left arm
             target_pose[:2] = [-0.1, -0.05]
             target_pose[2] -= 0.05
             target_pose[3:] = [-0.707, 0, -0.707, 0]
         else:
-            # Set specific position and orientation for right arm
             target_pose[:2] = [0.1, -0.05]
             target_pose[2] -= 0.05
             target_pose[3:] = [0, 0.707, 0, -0.707]
 
-        # Place the skillet to the defined target pose
         self.move(self.move_to_pose(arm_tag=arm_tag, target_pose=target_pose))
 
-        # Get the functional point of the skillet as placement target for the bread
         target_pose = self.skillet.get_functional_point(0)
 
-        # Place the bread onto the skillet
         self.move(
             self.place_actor(
                 self.bread,

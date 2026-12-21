@@ -7,7 +7,6 @@ from copy import deepcopy
 
 
 class move_stapler_pad(Base_Task):
-
     def setup_demo(self, **kwags):
         super()._init_task_env_(**kwags)
 
@@ -80,19 +79,14 @@ class move_stapler_pad(Base_Task):
         self.add_prohibit_area(self.stapler, padding=0.1)
         self.add_prohibit_area(self.pad, padding=0.15)
 
-        # Create target pose by combining target position with default quaternion orientation
         self.pad_pose = self.pad.get_pose().p.tolist() + [0.707, 0, 0, 0.707]
 
     def play_once(self):
-        # Determine which arm to use based on stapler's position (right if on positive x, left otherwise)
         arm_tag = ArmTag("right" if self.stapler.get_pose().p[0] > 0 else "left")
 
-        # Grasp the stapler with specified arm
         self.move(self.grasp_actor(self.stapler, arm_tag=arm_tag, pre_grasp_dis=0.1))
-        # Move the arm upward by 0.1 meters along z-axis
         self.move(self.move_by_displacement(arm_tag, z=0.1, move_axis="arm"))
 
-        # Place the stapler at target pose with alignment constraint
         self.move(
             self.place_actor(
                 self.stapler,

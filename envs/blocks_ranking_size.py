@@ -6,7 +6,6 @@ import numpy as np
 
 
 class blocks_ranking_size(Base_Task):
-
     def setup_demo(self, **kwags):
         super()._init_task_env_(**kwags)
 
@@ -78,10 +77,8 @@ class blocks_ranking_size(Base_Task):
         self.add_prohibit_area(self.block3, padding=0.1)
         self.prohibited_area.append([-0.27, -0.22, 0.27, -0.12])
 
-        # Generate random y position for all blocks
         y_pose = np.random.uniform(-0.2, -0.1)
 
-        # Define target poses for each block with random x positions
         self.block1_target_pose = [
             np.random.uniform(-0.1, -0.09),
             y_pose,
@@ -99,10 +96,8 @@ class blocks_ranking_size(Base_Task):
         ] + [0, 1, 0, 0]
 
     def play_once(self):
-        # Initialize last gripper state
         self.last_gripper = None
 
-        # Pick and place blocks in reverse order (3, 2, 1)
         arm_tag3 = self.pick_and_place_block(self.block3, self.block3_target_pose)
         arm_tag2 = self.pick_and_place_block(self.block2, self.block2_target_pose)
         arm_tag1 = self.pick_and_place_block(self.block1, self.block1_target_pose)
@@ -123,13 +118,13 @@ class blocks_ranking_size(Base_Task):
 
         if self.last_gripper is not None and (self.last_gripper != arm_tag):
             self.move(
-                self.grasp_actor(block, arm_tag=arm_tag, pre_grasp_dis=0.09),  # arm_tag
-                self.back_to_origin(arm_tag=arm_tag.opposite),  # arm_tag.opposite
+                self.grasp_actor(block, arm_tag=arm_tag, pre_grasp_dis=0.09),
+                self.back_to_origin(arm_tag=arm_tag.opposite),
             )
         else:
-            self.move(self.grasp_actor(block, arm_tag=arm_tag, pre_grasp_dis=0.09))  # arm_tag
+            self.move(self.grasp_actor(block, arm_tag=arm_tag, pre_grasp_dis=0.09))
 
-        self.move(self.move_by_displacement(arm_tag=arm_tag, z=0.07))  # arm_tag
+        self.move(self.move_by_displacement(arm_tag=arm_tag, z=0.07))
 
         self.move(
             self.place_actor(
@@ -141,7 +136,7 @@ class blocks_ranking_size(Base_Task):
                 dis=0.02,
                 constrain="align",
             ))
-        self.move(self.move_by_displacement(arm_tag=arm_tag, z=0.07, move_axis="arm"))  # arm_tag
+        self.move(self.move_by_displacement(arm_tag=arm_tag, z=0.07, move_axis="arm"))
 
         self.last_gripper = arm_tag
         return str(arm_tag)

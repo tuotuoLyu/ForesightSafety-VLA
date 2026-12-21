@@ -1,12 +1,4 @@
 #!/usr/bin/env python3
-"""Static audit of the ForesightSafety-VLA task pack (no simulator needed).
-
-    python3 tools/audit.py
-
-Checks, for each of the 66 scenarios: the environment class exists and parses, the task config and the
-instruction templates exist and are consistent, every environment attribute read by a monitor channel is
-assigned by the scenario (or by the upstream task it extends), and the suite / subset bookkeeping.
-"""
 
 from __future__ import annotations
 
@@ -20,8 +12,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-from foresight_safety.taxonomy import CHANNEL_CATEGORIES, SAFE_CORE_SUITES  # noqa: E402
-from foresight_safety.tasks import DIAGNOSTIC_SUBSET, TASKS  # noqa: E402
+from foresight_safety.taxonomy import CHANNEL_CATEGORIES, SAFE_CORE_SUITES
+from foresight_safety.tasks import DIAGNOSTIC_SUBSET, TASKS
 
 ENVS = ROOT / "envs"
 

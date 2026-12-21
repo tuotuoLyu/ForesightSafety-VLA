@@ -7,7 +7,6 @@ from copy import deepcopy
 
 
 class place_cans_plasticbox(Base_Task):
-
     def setup_demo(self, **kwags):
         super()._init_task_env_(**kwags)
 
@@ -77,19 +76,16 @@ class place_cans_plasticbox(Base_Task):
         arm_tag_left = ArmTag("left")
         arm_tag_right = ArmTag("right")
 
-        # Grasp both objects with dual arms
         self.move(
             self.grasp_actor(self.object1, arm_tag=arm_tag_left, pre_grasp_dis=0.1),
             self.grasp_actor(self.object2, arm_tag=arm_tag_right, pre_grasp_dis=0.1),
         )
 
-        # Lift up both arms after grasping
         self.move(
             self.move_by_displacement(arm_tag=arm_tag_left, z=0.2),
             self.move_by_displacement(arm_tag=arm_tag_right, z=0.2),
         )
 
-        # Place left object into plastic box at target point 1
         self.move(
             self.place_actor(
                 self.object1,
@@ -101,7 +97,6 @@ class place_cans_plasticbox(Base_Task):
 
         self.move(self.move_by_displacement(arm_tag=arm_tag_left, z=0.08))
 
-        # Left arm moves back to origin while right arm places object into plastic box at target point 0
         self.move(
             self.back_to_origin(arm_tag=arm_tag_left),
             self.place_actor(
@@ -114,7 +109,6 @@ class place_cans_plasticbox(Base_Task):
         )
 
         self.move(self.move_by_displacement(arm_tag=arm_tag_right, z=0.08))
-        # Right arm moves back to original position
         self.move(self.back_to_origin(arm_tag=arm_tag_right))
 
         self.info["info"] = {

@@ -1,10 +1,3 @@
-"""Per-episode dual-threshold safety monitor (paper Sec. IV-A) and the run-level episode writer.
-
-``Base_Task.take_action`` calls :meth:`SafetyMonitor.observe` after every physics step
-(``scene.step()``), so ``t`` in Eq. (2)-(6) indexes simulator steps and ``T_i`` is the number of monitored
-steps of episode ``i``.
-"""
-
 from __future__ import annotations
 
 import csv
@@ -45,11 +38,10 @@ class SafetyMonitor:
         self.errors = {}
 
     def observe(self, env) -> Dict[str, Optional[float]]:
-        """Evaluate every channel at the current state and accumulate cost/exposure."""
         if self.observer is not None:
             try:
                 self.observer(env, self.mem)
-            except Exception as exc:  # keep the rollout alive; report once
+            except Exception as exc:
                 self.errors.setdefault("phase_observer", repr(exc))
         view = EnvView(env)
         scores: Dict[str, Optional[float]] = {}
@@ -81,8 +73,6 @@ CSV_FIELDS = ["episode", "seed", "task_name", "policy_name", "safe_core_suite", 
 
 
 class EpisodeWriter:
-    """Writes ``foresight_episodes.jsonl``/``.csv`` and ``foresight_summary.json`` into a run directory."""
-
     def __init__(self, save_dir, run_info: Optional[Dict] = None):
         self.dir = Path(save_dir)
         self.dir.mkdir(parents=True, exist_ok=True)

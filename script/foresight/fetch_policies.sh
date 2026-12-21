@@ -1,8 +1,4 @@
 #!/bin/bash
-# Fetch RoboTwin policy baselines from the pinned upstream commit and apply the ForesightSafety-VLA patches.
-#   bash script/foresight/fetch_policies.sh                 # all evaluated baselines
-#   bash script/foresight/fetch_policies.sh ACT DP openvla-oft
-# Baselines keep their own licences (see THIRD_PARTY.md). Patches live in policy_patches/.
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 ROBOTWIN_COMMIT=03a1a5542c1c9264f468a803846afdff42aee3d1

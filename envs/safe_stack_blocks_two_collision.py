@@ -185,9 +185,6 @@ class safe_stack_blocks_two_collision(stack_blocks_two):
         return super().play_once()
 
     def check_success(self):
-        # Relax success for collision-safe data collection to avoid blocking asserts
-        # (ForesightSafety-VLA) the relaxation is kept for data collection only; evaluation uses the
-        # base task's success condition so that task success is measured (paper Sec. IV-B).
         if getattr(self, "eval_mode", False):
             return super().check_success()
         return True

@@ -16,7 +16,6 @@ def images_encoding(imgs):
         jpeg_data = encoded_image.tobytes()
         encode_data.append(jpeg_data)
         max_len = max(max_len, len(jpeg_data))
-    # padding
     for i in range(len(imgs)):
         padded_data.append(encode_data[i].ljust(max_len, b"\0"))
     return encode_data, max_len
@@ -41,10 +40,8 @@ def append_data_to_structure(data_structure, data):
     for key in data_structure:
         if key in data:
             if isinstance(data_structure[key], list):
-                # 如果是叶子节点，直接追加数据
                 data_structure[key].append(data[key])
             elif isinstance(data_structure[key], dict):
-                # 如果是嵌套字典，递归处理
                 append_data_to_structure(data_structure[key], data[key])
 
 

@@ -5,7 +5,6 @@ import math
 
 
 class open_laptop(Base_Task):
-
     def setup_demo(self, is_test=False, **kwags):
         super()._init_task_env_(**kwags)
 
@@ -34,11 +33,9 @@ class open_laptop(Base_Task):
         arm_tag = ArmTag("left" if face_prod > 0 else "right")
         self.arm_tag = arm_tag
 
-        # Grasp the laptop
         self.move(self.grasp_actor(self.laptop, arm_tag=arm_tag, pre_grasp_dis=0.08, contact_point_id=0))
 
         for _ in range(15):
-            # Get target rotation pose
             self.move(
                 self.grasp_actor(
                     self.laptop,
